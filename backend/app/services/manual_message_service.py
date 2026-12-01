@@ -83,7 +83,15 @@ class ManualMessageService:
     def prepare(self, message_id, application_url=None):
         item = self.get(message_id)
         if item.estado not in MANUAL_PENDING:
-            raise HTTPException(409, "El mensaje ya está gestionado, cancelado o enviado por un proveedor")
+            if item.estado == "cancelado":
+                detail = f"El aviso #{item.id} está cancelado."
+                if item.error:
+                    detail += f" {item.error}"
+            elif item.estado == "gestionado_manual":
+                detail = f"El aviso #{item.id} ya está gestionado manualmente."
+            else:
+                detail = f"El aviso #{item.id} no está pendiente de gestión (estado: {item.estado})."
+            raise HTTPException(409, detail)
         MessagingService(self.db).deliver(item, application_url)
         self.db.commit()
         if item.estado != "pendiente_manual":

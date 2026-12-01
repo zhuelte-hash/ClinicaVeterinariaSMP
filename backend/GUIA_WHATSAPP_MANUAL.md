@@ -36,15 +36,19 @@ cliente o veterinario, según el evento.
    `/veterinario/comunicaciones` o `/caja/comunicaciones`. Filtra por tipo y estado.
    También puedes entrar con el botón contextual desde Citas, atención clínica,
    Clientes, detalle de una orden, últimas ventas o un pedido web aprobado. La
-   bandeja se abre filtrada para esa operación; **Ver todos los avisos** quita el filtro.
-3. Pulsa **Preparar aviso**. Se comprueban operación, sede, permisos y contacto.
+   bandeja se abre en una **ventana emergente** filtrada para esa operación, sobre
+   la página actual. **Ver todos los avisos** quita el filtro dentro de la ventana.
+3. Pulsa **Preparar aviso**. Se comprueban operación, sede, permisos y contacto,
+   y se abre la vista emergente del mensaje con tipo, aviso, operación y destinatario.
    La sección anterior de **Configuración → Comunicaciones** también permite prepararlos.
 4. Pulsa **Abrir chat de WhatsApp**. Revisa el texto y pulsa **Enviar** dentro
    de WhatsApp. También puedes usar **Abrir WhatsApp #id** directamente en la
    tarjeta o **Copiar mensaje**. El botón directo revalida el aviso antes de abrirlo.
 5. Si hay un PDF, pulsa **Descargar PDF del aviso** y agrégalo con el clip
    del chat. Un enlace `wa.me` no adjunta archivos automáticamente.
-6. Al terminar, pulsa **Registrar gestión manual** para organizar la lista.
+6. Al terminar, pulsa **Registrar gestión manual** para organizar la lista. Se
+   cierra la vista del mensaje y se actualiza la bandeja; al cerrar la ventana
+   contextual vuelves a la misma pantalla con sus filtros.
    Se conserva el operador en auditoría sin copiar el texto privado del aviso.
 
 `pendiente_manual` significa que espera intervención humana. `gestionado_manual`
@@ -67,17 +71,25 @@ actual; los avisos ya gestionados conservan su contenido histórico.
 ## Respuestas, asistencia y comprobantes
 
 - Las respuestas se leen en WhatsApp normal.
-- El cliente prepara un aviso de asistencia desde Reservar cita con referencia
+- El cliente prepara un aviso de asistencia desde Reservar cita: el botón abre
+  una ventana con el **mensaje completo ya generado**, el enlace de WhatsApp y la referencia
   `ASISTIRE <id> <codigo>`. Los recordatorios de 24 h y 2 h también incluyen la
   referencia completa, actualizada al prepararlos. Administración abre **Citas**, filtra hoy/mañana o pulsa
-  **Limpiar** y elige **Registrar asistencia recibida**. Introduce el teléfono
-  del mensaje y pega su referencia/texto. Se validan contacto/horario actuales y
+  **Limpiar** y elige **Registrar asistencia recibida**. También puede abrir ese
+  registro directamente desde la bandeja de WhatsApp. El formulario aparece en
+  una ventana emergente con el contacto precargado y una solicitud preparada
+  para enviar si aún se necesita la respuesta. Verifica el teléfono real
+  del mensaje y pega su referencia o texto completo. Se validan contacto/horario actuales y
   se registra una confirmación única, autor y aviso al veterinario. El cliente
   consulta con **Actualizar confirmación registrada por la clínica**.
+
 - Un comprobante recibido por WhatsApp debe cargarse en la orden desde caja con
   canal WhatsApp. Después un usuario autorizado lo valida. Solo esa validación
   actualiza el saldo y las operaciones asociadas.
 - Los webhooks automáticos de Meta/Twilio quedan inactivos en modo manual.
+
+Detalles y resultados de la mejora de ventanas emergentes:
+[MEJORA_MODALES_WHATSAPP_2026-11-30.md](../docs/MEJORA_MODALES_WHATSAPP_2026-11-30.md).
 
 ## Permisos y alcance
 

@@ -3,6 +3,15 @@
 .page-shell { min-height: 100dvh; margin-left: 17rem; }
 .page-collapsed { margin-left: 5.25rem; }
 .brand-mark { background: white; box-shadow: 0 0 0 3px rgb(var(--brand-turquoise-rgb) / 25%); }
+.sidebar-nav { min-height: 0; scrollbar-width: thin; scrollbar-color: rgb(139 215 229 / 40%) transparent; }
+.sidebar-nav::-webkit-scrollbar { width: 6px; }
+.sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+.sidebar-nav::-webkit-scrollbar-thumb { border-radius: 1rem; background: rgb(139 215 229 / 40%); }
+.sidebar-nav::-webkit-scrollbar-thumb:hover { background: rgb(139 215 229 / 65%); }
+.nav-group + .nav-group { margin-top: .9rem; border-top: 1px solid rgb(255 255 255 / 12%); padding-top: .9rem; }
+.nav-group-heading { margin: 0 0 .4rem; padding: 0 .75rem; color: #8bd7e5; font-size: .75rem; font-weight: 800; line-height: 1.5; letter-spacing: .1em; text-transform: uppercase; }
+.nav-group-links { display: grid; gap: .2rem; }
+.sidebar-collapsed .nav-group + .nav-group { margin-top: .5rem; padding-top: .5rem; }
 .nav-link { color: rgb(226 232 240 / 82%); }
 .nav-icon { color: #89d7e5; background: rgb(255 255 255 / 5%); transition: background .2s, color .2s, transform .2s; }
 .nav-link:hover { color: white; background: rgb(255 255 255 / 8%); }

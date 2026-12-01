@@ -153,6 +153,15 @@ app-navbar :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]),
   justify-content: center;
 }
 
+.clinic-dialog-panel { max-width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); }
+.clinic-dialog-panel .cdk-dialog-container { display: block; width: 100%; max-height: calc(100dvh - 1rem); overflow: auto; border-radius: 1.25rem; outline: none; }
+.clinic-dialog-surface.admin-app { display: block; min-height: 0; background: var(--admin-surface); }
+.clinic-dialog-surface .dialog-muted { color: var(--admin-muted); }
+.clinic-dialog-surface button:disabled { cursor: not-allowed; opacity: .6; }
+.clinic-dialog-surface textarea { overflow-wrap: anywhere; }
+[data-theme='dark'] .clinic-dialog-surface :is(.text-slate-500, .text-slate-600) { color: var(--admin-muted); }
+[data-theme='dark'] .clinic-dialog-surface :is(.bg-slate-50, .bg-slate-100) { background-color: #162337; }
+
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid rgb(var(--brand-turquoise-rgb) / 55%); outline-offset: 3px; }

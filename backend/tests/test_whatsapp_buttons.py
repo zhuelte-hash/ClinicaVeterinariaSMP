@@ -85,6 +85,44 @@ def test_customizing_text_updates_pending_buttons_and_preserves_managed_history(
     assert old.estado == "gestionado_manual" and old.contenido == original
 
 
+@pytest.mark.parametrize("phase", ["started", "closed"])
+@pytest.mark.parametrize("action", ["preparar", "gestionar"])
+def test_stale_confirmation_keeps_cancellation_reason_on_repeated_actions(operations, manual, phase, action):
+    http, db, headers, *_ = operations
+    assert http.patch("/admin/citas/1", headers=headers[4], json={"estado": "confirmada"}).status_code == 200
+    item = db.scalar(select(MensajeSalida).where(MensajeSalida.evento == "cita_confirmada"))
+    pending = http.get(BASE, headers=headers[4], params={"estado": "pendientes"}).json()["mensajes"]
+    assert item.id in {row["id"] for row in pending}
+    assert prepare(http, headers[4], item).status_code == 200
+
+    process_id = start_attention(http, db, headers)
+    if phase == "closed":
+        process = db.get(ProcesoAtencion, process_id)
+        process.estado = "cerrada"
+        process.fecha_cierre = now()
+        db.get(Cita, 1).estado = EstadoCita.ATENDIDA
+        db.commit()
+
+    endpoint = f"{BASE}/{item.id}/{action}"
+    rejected = http.post(endpoint, headers=headers[4], json={})
+    assert rejected.status_code == 409, rejected.text
+    reason = item.error
+    assert reason and reason in rejected.json()["detail"]
+    assert item.estado == "cancelado"
+
+    retried = http.post(endpoint, headers=headers[4], json={})
+    assert retried.status_code == 409, retried.text
+    assert reason in retried.json()["detail"]
+    assert f"#{item.id}" in retried.json()["detail"]
+    assert "cancelado" in retried.json()["detail"]
+    assert "proveedor" not in retried.json()["detail"]
+    pending = http.get(BASE, headers=headers[4], params={"estado": "pendientes"}).json()["mensajes"]
+    assert item.id not in {row["id"] for row in pending}
+    cancelled = http.get(BASE, headers=headers[4], params={"estado": "cancelado"}).json()["mensajes"]
+    assert next(row for row in cancelled if row["id"] == item.id)["error"] == reason
+    assert item.intentos == 0 and item.enviado_en is None and item.entregado_en is None
+
+
 @pytest.mark.parametrize("event", ["laboratorio", "encuesta"])
 def test_buttons_use_current_application_origin_and_keep_it_when_finishing(operations, manual, monkeypatch, event):
     http, db, headers, *_ = operations

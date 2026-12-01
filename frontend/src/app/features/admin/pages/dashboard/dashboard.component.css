@@ -2,8 +2,8 @@
 .hero-pulse { align-items: center; gap: .8rem; min-width: 15rem; border: 1px solid rgb(255 255 255 / 14%); border-radius: 1.1rem; padding: 1rem; background: rgb(3 48 45 / 30%); backdrop-filter: blur(10px); }
 .pulse-icon { display: grid; width: 2.8rem; height: 2.8rem; flex: 0 0 auto; place-items: center; border-radius: .9rem; color: #56c4d8; background: rgb(86 196 216 / 14%); }
 .admin-panel { min-width: 0; }
-.admin-panel > .flex { flex-wrap: wrap; gap: .75rem; }
-.admin-panel > .flex > div { min-width: 0; flex: 1 1 12rem; }
+.admin-panel > .dashboard-panel-header { flex-wrap: wrap; gap: .75rem; }
+.admin-panel > .dashboard-panel-header > div { min-width: 0; flex: 1 1 12rem; }
 .admin-panel h2 { margin-top: .15rem; color: var(--panel-heading, #111827); font-size: 1rem; font-weight: 700; letter-spacing: -.015em; }
 .admin-panel h2 + p { margin-top: .35rem; color: var(--panel-caption, #718582); font-size: .875rem; line-height: 1.6; }
 .panel-kicker { color: #168ba1; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }

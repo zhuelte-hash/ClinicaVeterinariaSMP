@@ -229,16 +229,38 @@ class AppointmentService:
         if service is None or not service.activo:
             raise ServiceNotFoundError
         weekday = requested_date.weekday()
-        schedules = list(
-            self.db.scalars(
-                select(HorarioVeterinario)
-                .where(HorarioVeterinario.dia_semana == weekday, HorarioVeterinario.activo,
-                       HorarioVeterinario.veterinario.has(Veterinario.usuario.has(Usuario.activo)))
-                .options(selectinload(HorarioVeterinario.veterinario).selectinload(Veterinario.usuario))
-            ).all()
-        )
+        schedules = self.db.execute(
+            select(HorarioVeterinario, Usuario.nombre)
+            .join(Usuario, Usuario.id == HorarioVeterinario.veterinario_id)
+            .where(HorarioVeterinario.dia_semana == weekday, HorarioVeterinario.activo, Usuario.activo)
+        ).all()
+        if not schedules:
+            return []
+        day_start = datetime.datetime.combine(requested_date, datetime.time.min, CLINIC_TIMEZONE)
+        day_end = day_start + datetime.timedelta(days=1)
+        veterinarian_ids = {schedule.veterinario_id for schedule, _name in schedules}
+        unavailable = {identifier: [] for identifier in veterinarian_ids}
+        # Cargar los intervalos una vez evita consultas a la base remota por cada
+        # franja. La reserva vuelve a validar conflictos dentro de su transaccion.
+        blocks = self.db.execute(select(
+            BloqueoHorario.veterinario_id, BloqueoHorario.fecha_hora_inicio, BloqueoHorario.fecha_hora_fin,
+        ).where(
+            BloqueoHorario.veterinario_id.in_(veterinarian_ids),
+            BloqueoHorario.fecha_hora_inicio < day_end, BloqueoHorario.fecha_hora_fin > day_start,
+        )).all()
+        bookings = self.db.execute(select(
+            Cita.veterinario_id, Cita.fecha_hora_programada, Cita.fecha_hora_fin_programada,
+        ).where(
+            Cita.veterinario_id.in_(veterinarian_ids), Cita.estado.in_(ACTIVE_BOOKING_STATES),
+            Cita.fecha_hora_programada < day_end, Cita.fecha_hora_fin_programada > day_start,
+        )).all()
+        for identifier, start, end in [*blocks, *bookings]:
+            unavailable[identifier].append((aware(start), aware(end)))
+        policy_service = PolicyService(self.db)
+        policy = policy_service.get()
+        current = datetime.datetime.now(datetime.timezone.utc)
         slots: list[dict[str, object]] = []
-        for schedule in schedules:
+        for schedule, veterinarian_name in schedules:
             cursor = datetime.datetime.combine(
                 requested_date, schedule.hora_inicio, tzinfo=CLINIC_TIMEZONE
             )
@@ -246,19 +268,17 @@ class AppointmentService:
                 requested_date, schedule.hora_fin, tzinfo=CLINIC_TIMEZONE
             )
             while cursor + datetime.timedelta(minutes=service.duracion_estimada_min) <= end:
-                if self._within_booking_hours(cursor, service.duracion_estimada_min) and cursor > datetime.datetime.now(datetime.timezone.utc) and not self._has_block(
-                    schedule.veterinario_id,
-                    cursor,
-                    cursor + datetime.timedelta(minutes=service.duracion_estimada_min),
-                ):
-                    if not self._has_conflict(schedule.veterinario_id, cursor, service):
-                        slots.append(
-                            {
-                                "fecha_hora": cursor,
-                                "veterinario_id": schedule.veterinario_id,
-                                "veterinario_nombre": schedule.veterinario.usuario.nombre,
-                            }
-                        )
+                slot_end = cursor + datetime.timedelta(minutes=service.duracion_estimada_min)
+                if (cursor > current and policy_service.within_hours(cursor, service.duracion_estimada_min, policy=policy)
+                        and not any(start < slot_end and finish > cursor
+                                    for start, finish in unavailable[schedule.veterinario_id])):
+                    slots.append(
+                        {
+                            "fecha_hora": cursor,
+                            "veterinario_id": schedule.veterinario_id,
+                            "veterinario_nombre": veterinarian_name,
+                        }
+                    )
                 cursor += datetime.timedelta(minutes=30)
         return slots
 

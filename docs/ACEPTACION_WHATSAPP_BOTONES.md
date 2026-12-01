@@ -1,5 +1,30 @@
 # Cierre guiado de las 18 historias de WhatsApp por botones
 
+## Preparación de las nueve historias solicitadas — 28/11/2026
+
+El usuario autorizó **938 304 590** para el cliente de prueba y el único
+veterinario existente. Se configuró el profesional **#6** y se prepararon el
+cliente **#11**, las citas **#27–#31** y sus avisos. La
+[matriz E36](CIERRE_NUEVE_WHATSAPP_2026-11-28.md) contiene los accesos y los IDs
+para completar los envíos de HU-032/036/039/097/098/099/104/105/106.
+
+Verificación: **594 pruebas PostgreSQL aprobadas**, sin omisiones ni fallos, y
+tres recorridos Edge con HTTP/JWT reales. En el recorrido guiado posterior, el
+usuario confirmó la recepción de la bienvenida personalizada #11 y mostró su
+estado `gestionado_manual`: **HU-099 y HU-104 aceptadas**. Quedan siete historias
+de este grupo por comprobar en ese punto. Después confirmó la recepción del
+recordatorio de 2 h **#25**, cita **#28**: **HU-032 aceptada** y tramo de 2 h de
+HU-097 comprobado. Posteriormente confirmó **«SI LLEGO»** para la cancelación
+**#20**, cita **#30**: **HU-036 aceptada** y cancelación de HU-098 recibida.
+El usuario confirmó después **#21 y #24**, cancelaciones al veterinario desde
+cliente y administración: **HU-106 aceptada**. El 30/11 confirmó **«si llegron»**
+para los avisos **#40/#41**, con el horario aceptado: **HU-098 y HU-105 aceptadas**.
+Tras enviar el recordatorio correcto #50, el usuario respondió **«listo»** a la
+consulta de recepción y se corroboró su gestión a las 09:38: **HU-097 aceptada**.
+El 30/11 el usuario confirmó el envío de la respuesta y su registro. Se comprobó
+la asistencia de **#36 a las 10:33:32**, única, idempotente y visible en las tres
+agendas: **HU-039 aceptada**. **Las nueve historias solicitadas están aceptadas**.
+
 ## Preparación comprobada — 26/11/2026
 
 - Modo local configurado: `WHATSAPP_PROVIDER=manual`.
@@ -132,22 +157,22 @@ fecha e identificadores de operación sin copiar documentos privados ni tokens.
 
 | Historia | Fecha / operación / resultado confirmado por receptor |
 | --- | --- |
-| HU-032 | Pendiente |
-| HU-036 | Pendiente |
-| HU-039 | Pendiente |
+| HU-032 | **Aceptada — 28/11/2026.** Tras la preparación inicial del aviso #15, cita #28, el usuario mostró el recordatorio de 2 h #25 de la misma cita, con cliente, mascota, fecha 28/11/2026 13:00 y referencia completa de asistencia. Después de la indicación de enviarlo por WhatsApp, confirmó «si llego». Recepción real del recordatorio comprobada por confirmación del usuario. |
+| HU-036 | **Aceptada — 28/11/2026.** Cita #30 cancelada desde cliente con motivo; aviso #20 único, también al repetir cancelación. Tras comprobar nuevamente su preparación, motivo y contacto por HTTP/Edge, el usuario siguió el envío guiado y confirmó **«SI LLEGO»**. Recepción real de la cancelación comprobada por su confirmación. |
+| HU-039 | **Aceptada — 30/11/2026.** El usuario confirmó «LISTO SE ENVIO» y «YA SE REGISTRO OSEA TODO CONFORME LISTO». Asistencia de **#36 registrada a las 10:33:32**, administrador #1; un evento de asistencia y una notificación al veterinario #6. Reintento HTTP conserva fecha y unicidad. La misma confirmación se comprobó por API y en Edge real para **Administrador, Cliente y Veterinario**, sin errores JavaScript. Se corrigió previamente la apertura fuera de pantalla y el foco del formulario. |
 | HU-050 | Pendiente |
 | HU-056 | Pendiente |
 | HU-066 | Pendiente |
 | HU-067 | Pendiente |
-| HU-097 | Pendiente |
-| HU-098 | 26/11/2026: usuario indica que llegó la confirmación. Captura posterior muestra el acceso a confirmación de asistencia de chasca, cita #26; no muestra el contenido recibido en WhatsApp. Pendientes verificar texto/datos del aviso recibido y escenarios de reprogramación y cancelación. |
-| HU-099 | 26/11/2026: cliente #10, aviso #6. Usuario confirma envío correcto; captura muestra bienvenida enviada en chat propio de WhatsApp (Tú). Comprobados apertura, destinatario y texto precargado/enviado. Capturas posteriores muestran «Gestión manual registrada», bandeja de pendientes vacía y una sola bienvenida #6 en el filtro Gestionados manualmente con estado gestionado_manual. Pendientes prueba de no duplicación al repetir el acceso desde Clientes y recepción desde cuenta de clínica en cuenta de cliente distinta. |
+| HU-097 | **Aceptada — 30/11/2026.** **Tramo de 2 h #25 recibido** según confirmación anterior. **Tramo de 24 h #50**, cita #36 de hoy a las 13:00, preparado y comprobado por HTTP/Edge dentro de su ventana. Tras la indicación de enviar el aviso correcto y confirmar su llegada, el usuario respondió **«listo»**. Auditoría de gestión manual: **09:38:35**, administrador #1, dentro de la ventana de más de 2 h; a las 09:40 seguía sin llegada ni atención. Ambos tramos recibidos en el alcance manual; límites e invalidación cubiertos por las regresiones E36. |
+| HU-098 | **Aceptada — 30/11/2026.** **Confirmación #39** recibida («LISTO TODO OKEY»), **cancelación #20** recibida («SI LLEGO») y **reprogramación #40** recibida: el usuario confirmó **«si llegron»** al preguntar expresamente por #40/#41 y el horario 30/11 a las 13:00. #40/#41 figuran en `gestionado_manual`, comprobado por HTTP/BD. Tres tipos recibidos, con fechas/contactos y vigencia comprobados durante su preparación. |
+| HU-099 | **Aceptada — 28/11/2026.** Cliente #11 con una bienvenida #11 única, abierta reiteradamente en Edge de escritorio/móvil sin duplicarse. El usuario mostró el mensaje preparado con nombre y destinatario de prueba, la bandeja con #11 en `gestionado_manual` y confirmó «si llego». El aviso histórico #6 pertenece al cliente #10, no duplica el alta #11. Se conserva como antecedente el envío de #6 comprobado el 26/11. |
 | HU-100 | Pendiente |
 | HU-101 | Pendiente |
 | HU-103 | Pendiente |
-| HU-104 | 26/11/2026: captura de vista previa guardada de cita_confirmada muestra el texto personalizado con nombre benito, mascota puful y fecha de ejemplo sustituidos correctamente. Pendientes aplicación a un aviso pendiente real, envío/recepción del texto y conservación del contenido histórico gestionado. |
-| HU-105 | Pendiente |
-| HU-106 | Pendiente |
+| HU-104 | **Aceptada — 28/11/2026.** Texto personalizado guardado y aplicado a la bienvenida pendiente #11, visible en la captura del usuario con el nombre del cliente sustituido. Después de registrar la gestión manual, el usuario confirmó «si llego» al consultar la recepción del texto personalizado. La conservación del contenido histórico #6 se comprobó previamente por SHA-256 antes/después. Antecedente del 26/11: vista previa personalizada de cita_confirmada. |
+| HU-105 | **Aceptada — 30/11/2026.** Propuesta de #36 por el veterinario #6 y aceptación por el cliente #11, horario efectivo **30/11 a las 13:00**. Propuesta sola: **0 avisos**; tras aceptar: un aviso por destinatario. **#41** preparado y comprobado en su bandeja Edge real; gestión manual corroborada por HTTP/BD. El usuario confirmó **«si llegron»** al consultar la recepción de #40/#41 con ese horario. |
+| HU-106 | **Aceptada — 28/11/2026.** Avisos únicos al veterinario #6 desde ambos orígenes, citas #30/#31. El usuario confirmó **«SI LLEGO»** para **#21**, cancelación desde cliente, y después **«SI ESTA»** al consultar la recepción de **#24**, cancelación desde administración. Motivos y contacto autorizados comprobados en la preparación HTTP; #24 revalidado a las 23:47 con respuesta 200. Ambos orígenes recibidos según confirmación del usuario. |
 | HU-107 | Pendiente |
 | HU-108 | Pendiente |
 

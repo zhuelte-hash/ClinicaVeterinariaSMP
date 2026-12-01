@@ -10,6 +10,33 @@ Ejecuta los comandos de PowerShell desde `backend`.
 
 API: <http://localhost:8000/docs>. Estado del servidor: <http://localhost:8000/health>.
 
+**Ventanas emergentes — 30/11/2026:** los accesos contextuales de WhatsApp abren
+la operación sobre la página actual; preparar un aviso muestra su texto, contacto,
+PDF y gestión en un diálogo. La asistencia también se registra en un diálogo, con
+contacto precargado y solicitud lista; el cliente obtiene su mensaje completo al
+pulsar Preparar confirmación. Se conservan página y filtros al cerrar. **97 pruebas
+backend**, cuatro recorridos Edge aislados y 64 comprobaciones fundamentales
+aprobadas; dos recorridos operativos de solo lectura, sin errores JavaScript.
+Guía: [mejora de modales y mensajes preparados](../docs/MEJORA_MODALES_WHATSAPP_2026-11-30.md).
+
+**E36 — 28/11/2026:** nueve historias de citas/bienvenida preparadas en la aplicación
+con el veterinario #6 y el cliente de prueba #11; teléfono autorizado y avisos
+concretos en [la matriz de nueve historias](../docs/CIERRE_NUEVE_WHATSAPP_2026-11-28.md).
+Disponibilidad optimizada y regresión de cinco SELECT; **594 pruebas aprobadas con
+PostgreSQL**, sin fallos ni omisiones, y tres recorridos Edge sobre HTTP real.
+En la prueba guiada posterior el usuario confirmó la recepción de la bienvenida
+personalizada #11 y mostró su gestión manual: **HU-099 y HU-104 aceptadas**.
+Después confirmó la recepción del recordatorio de 2 h #25 de la cita #28:
+**HU-032 aceptada** y tramo de 2 h de HU-097 comprobado. Quedan seis historias
+del grupo por comprobar en ese punto. Después confirmó la recepción de la
+cancelación #20: **HU-036 aceptada** y cancelación de HU-098 comprobada. Quedan
+cinco historias del grupo en ese punto. Después confirmó los avisos al veterinario
+#21/#24: **HU-106 aceptada** con ambos orígenes. El 30/11 confirmó también los avisos
+#40/#41: **HU-098 y HU-105 aceptadas**. El recordatorio de 24 h **#50** también fue
+recibido y gestionado dentro de su ventana: **HU-097 aceptada**. La asistencia de
+**#36** quedó registrada el **30/11 a las 10:33**, única, idempotente y visible en
+las tres agendas: **HU-039 aceptada**. **Las nueve historias solicitadas están completadas**.
+
 **Revisión del 26/11/2026:** 593 pruebas backend aprobadas con PostgreSQL temporal,
 sin omisiones ni fallos; compilación Angular correcta, dos recorridos integrados y
 64 comprobaciones de interfaz aprobadas. Resultados y configuración pendiente de
@@ -126,9 +153,15 @@ La recepción real en WhatsApp requiere completar la cuenta y el túnel de la gu
 
 ## Revisión actual de parciales y pendientes
 
-Estado de aceptación: **96 completadas, 19 parciales y 0 pendientes (115)**.
-E35 entrega las 18 historias de WhatsApp implementadas por botones para su prueba
-posterior; las filas conservan la aceptación final pendiente, junto con HU-018.
+Estado de aceptación: **105 completadas, 10 parciales y 0 pendientes (115)**.
+El informe **3.20/E36** registra HU-032, HU-036, HU-039, HU-097, HU-098, HU-099, HU-104, HU-105 y HU-106 completadas tras la recepción
+confirmada por el usuario de la bienvenida personalizada #11 y el recordatorio
+de 2 h #25, de la cancelación al cliente #20, de los avisos #21/#24 al veterinario
+y de las reprogramaciones #40/#41 y el recordatorio de 24 h #50.
+La respuesta de asistencia de #36 se registró el 30/11 a las 10:33; un evento y
+una notificación al veterinario, con reintento idempotente y visibilidad comprobada
+por HTTP/Edge para los tres roles. **Este grupo tiene 9 de 9 aceptadas**. En el
+conjunto del informe quedan 9 historias de WhatsApp por aceptar y HU-018.
 Como antecedente E33, HU-002 y HU-004 cerraron mediante recepción real en Gmail y aceptación manual del
 usuario: verificación e ingreso, recuperación, rechazo de contraseña anterior/enlace
 anterior y acceso con nueva clave. Tras otra recuperación en incógnito, la sesión
@@ -137,8 +170,9 @@ La comprobación de sesiones fue visual; no se inspeccionó la respuesta HTTP.
 En E33 SMTP se conectó y autenticó correctamente. Se añadió recuperación al diálogo de
 login; `npm run build` correcto (625,71 kB; avisos de presupuesto/CommonJS).
 
-Consulta [ESTADO_HISTORIAS.md](ESTADO_HISTORIAS.md) para la evidencia E34, los antecedentes E33 y la matriz
-de las 19 historias parciales (18 de WhatsApp y HU-018 de fotografías reales).
+Consulta [ESTADO_HISTORIAS.md](ESTADO_HISTORIAS.md) para la aceptación E36, las
+evidencias históricas y los criterios de las 10 historias todavía parciales
+(9 de WhatsApp y HU-018 de fotografías reales).
 La revalidación local anterior a E33 obtuvo 392 pruebas aprobadas
 y 24 omitidas por falta de PostgreSQL de prueba, sin fallos, y compilación correcta.
 Las evidencias completas de E32 que siguen corresponden a su ejecución histórica.

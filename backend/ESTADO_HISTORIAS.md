@@ -1,4 +1,149 @@
-# Revisión de historias parciales y pendientes — E35
+# Revisión de historias parciales y pendientes — E36
+
+## Mejora de interacción posterior al cierre — 30/11/2026
+
+El usuario eligió **mensaje listo al abrir**. Se implementaron diálogos para los
+accesos contextuales de WhatsApp, la vista del mensaje preparado, el registro de
+asistencia y el mensaje del cliente. Incluyen contacto precargado, solicitud preparada,
+ayuda para referencias incompletas y actualización de la página de origen sin navegar.
+Nuevo GET privado de contexto de asistencia para Administración, con edición de Citas y sede, sin
+registrar ni encolar por abrir. **97 pruebas backend aprobadas**, compilación correcta,
+cuatro recorridos Edge aislados y 64 comprobaciones fundamentales aprobadas. Dos
+recorridos reales de solo lectura, escritorio/móvil, conservaron la asistencia y
+unicidad de #36. Documentación en
+[MEJORA_MODALES_WHATSAPP_2026-11-30.md](../docs/MEJORA_MODALES_WHATSAPP_2026-11-30.md).
+Las nueve historias solicitadas mantienen su aceptación y el conteo **105/10/0**.
+
+## E36 — Nueve historias de citas y bienvenida (28/11/2026)
+
+HU-032, HU-036, HU-039, HU-097, HU-098, HU-099, HU-104, HU-105 y HU-106:
+preparación operativa completada con el único veterinario existente **#6**, el
+cliente de prueba **#11** y el teléfono **938 304 590**, autorizado por el usuario
+para ambos perfiles. Citas de prueba **#27–#31** y avisos identificados para cada
+recorrido en [la matriz E36](../docs/CIERRE_NUEVE_WHATSAPP_2026-11-28.md).
+
+- Alta administrativa y bienvenida única #11; texto personalizado aplicado al
+  mensaje pendiente. La bienvenida histórica gestionada #6 conservó su contenido.
+- Recordatorios #14/#15 con referencias completas; reprogramación aceptada y
+  avisos al cliente/profesional; cancelaciones desde ambos orígenes sin duplicación.
+- Consulta de disponibilidad optimizada: máximo de **cinco SELECT** en la nueva
+  regresión, preservando horarios, descansos, bloqueos y citas activas.
+- **594 pruebas aprobadas, 0 omitidas, 0 fallos**, PostgreSQL 15 temporal, 169,82 s.
+  Contenedor y red de pruebas eliminados y limpieza comprobada.
+- **Tres recorridos Edge con API HTTP/JWT reales**, en administración de escritorio
+  y móvil y en veterinaria; sin errores JavaScript ni desbordamiento horizontal.
+
+**Aceptación guiada — 28/11/2026:** el usuario mostró la bienvenida personalizada
+**#11** preparada y después en `gestionado_manual`, y confirmó **«si llego»** al
+preguntar por la recepción del texto. **HU-099 y HU-104 completadas** en el alcance
+manual; bienvenida única e historial #6 conservados según la verificación E36.
+Después mostró el recordatorio de 2 h **#25**, cita **#28**, con fecha, mascota y
+referencia completa, y confirmó **«si llego»** tras la indicación de enviarlo:
+**HU-032 completada**. En **HU-097** queda comprobada la recepción del tramo de
+2 h; conserva pendiente la del tramo de 24 h con una cita en su ventana.
+Posteriormente confirmó **«SI LLEGO»** para la **cancelación #20**, cita **#30**:
+**HU-036 completada** y aviso de cancelación de HU-098 recibido. Esta última
+conserva pendientes confirmación y reprogramación vigentes.
+El usuario confirmó también **#21** («SI LLEGO») y **#24** («SI ESTA»), avisos al
+veterinario por cancelación desde cliente y administración: **HU-106 completada**.
+El **30/11** el usuario confirmó **«si llegron»** para **#40/#41**, tras consultar
+ambas recepciones con el horario aceptado: **HU-098 y HU-105 completadas**. Así,
+HU-098 tiene confirmación #39, reprogramación #40 y cancelación #20 recibidas.
+El usuario respondió también **«listo»** al consultar la llegada del recordatorio
+correcto **#50**; se corroboró su gestión manual a las **09:38:35**, dentro de la
+ventana de 24 h. **HU-097 completada**, con ambos tramos recibidos.
+Finalmente el usuario confirmó el envío de la respuesta y el registro conforme.
+Se corroboró **#36 con asistencia a las 10:33:32 del 30/11**, única, idempotente
+y visible en las tres agendas: **HU-039 completada**.
+Conteo actualizado: **105 completadas, 10 parciales, 0 pendientes**. Las **nueve
+historias solicitadas están completadas** en el alcance manual acordado.
+
+**Continuidad comprobada el 28/11 a las 22:45 (Perú):** el usuario mostró #28 en
+No asistió; #27/#28/#29 ya están en ese estado y #30/#31 siguen canceladas.
+Se preparó por API la nueva **cita #33, confirmada para el 30/11 a las 10:00**,
+con el mismo cliente, mascota y profesional; aviso de confirmación **#34** pendiente
+de recepción. No hay franjas disponibles para el 29/11. El registro de asistencia
+de #33 se habilita el **29/11 a las 00:00**, y su recordatorio de 24 h desde las
+**10:00** de ese día. Edge real comprobó los filtros de Citas y el texto/enlace
+de #34 sin errores JavaScript. La reprogramación para HU-098/HU-105 deberá usar
+una cita futura; el caso inicial #29 ya caducó. Conteos de aceptación conservados.
+
+**Continuidad comprobada, 28/11 a las 23:03:** el aviso #34 se canceló porque la cita
+#33 ya tiene el proceso #6 en atención, iniciado a las 22:50. La pantalla del
+usuario conservaba el estado anterior de la lista. Se preparó la **cita #34,
+confirmada para el 30/11 a las 10:30**, sin llegada ni atención, y su **aviso #35**.
+Edge real corroboró estado, fecha y contacto del nuevo aviso. La asistencia de
+#34 se habilita el **29/11 a las 00:00**, y su tramo de 24 h desde las **10:30**.
+Recepción de #35, asistencia y tramo de 24 h todavía pendientes; conteos sin cambios.
+
+**Actualización tras el segundo rechazo:** #34 fue atendida y su proceso #7 se
+cerró a las 23:09, por lo que #35 también se canceló. El usuario informó «NADA».
+Se corrigieron el motivo genérico al repetir la preparación y el refresco de la
+bandeja tras HTTP 409 al abrir/gestionar: retira las acciones obsoletas y conserva
+el motivo. **87 pruebas backend aprobadas**, cuatro regresiones nuevas, compilación
+Angular correcta y **dos recorridos Edge** aprobados en escritorio/móvil con API
+y SQLite aislada. Comprobación operativa adicional: #35 cancelado sin acciones y
+**cancelación #20 vigente**, preparada con motivo y teléfono autorizado. Siguiente
+paso en ese momento: comprobar su recepción, que el usuario confirmó después.
+HU-039 y el tramo de 24 h necesitan una nueva cita elegible, porque #33/#34 ya
+recibieron atención. A las 23:33 se revalidaron **#21/#24**, cancelaciones al
+veterinario por ambos orígenes: HTTP 200, motivo incluido y contacto autorizado.
+Después el usuario confirmó **«SI LLEGO»** para **#21**, cancelación al veterinario
+desde cliente. El **#24**, desde administración, se revalidó por HTTP a las 23:47
+con motivo y contacto autorizados, y después el usuario confirmó **«SI ESTA»**.
+**HU-106 completada** con ambos orígenes recibidos. Conteo actual: **101/14/0**.
+
+**Nueva continuidad, 28/11 a las 23:55:** cita **#35**, confirmada para el
+**30/11 a las 11:00 (Perú)**, mismo cliente #11, mascota #7 y profesional #6,
+sin llegada ni atención. Motivo identificado como prueba de mensajes. Su
+**confirmación #39** se preparó por HTTP/Edge con fecha y teléfono correctos;
+recepción pendiente. Después se probará la propuesta/aceptación de reprogramación
+para HU-098/HU-105. Con el horario inicial, el registro de asistencia se habilita
+el **29/11 a las 00:00** y el tramo de 24 h desde las **11:00**. Se revalidarán
+referencias y ventanas si cambia el horario. Conteos conservados: **101/14/0**.
+
+**Continuidad 29/11, 00:05:** el usuario confirmó **«LISTO TODO OKEY»** tras el
+envío de #39; su gestión manual se corroboró a las 00:01. HU-098 tiene confirmación
+y cancelación recibidas. Se preparó la solicitud **#36**, propuesta por el veterinario
+y aceptada por el propietario, del **30/11 a las 11:30** a las **13:00**. La propuesta
+sola no generó avisos; tras aceptar hay uno por destinatario: **#40 al cliente**
+y **#41 al profesional**. Ambos preparados por HTTP y comprobados en sus bandejas
+Edge reales, sin errores JavaScript. Cita #35 y texto histórico gestionado de #39
+conservados. Restan recibir #40 para HU-098 y #41 para HU-105; conteos **101/14/0**.
+
+**Continuidad 30/11, 09:27:** tras corroborar #40/#41 gestionados y la confirmación
+expresa del usuario, se cerraron HU-098/HU-105. #35 ya está Atendida; se continúa
+con **#36, Reprogramada para hoy a las 13:00**, sin llegada ni atención. Su
+**recordatorio de 24 h #50** se preparó por HTTP/Edge, con unas 3,5 h restantes,
+contacto autorizado y referencia coincidente con el portal. El botón **Registrar
+asistencia recibida #36** está visible. Restan recepción de #50 en su ventana
+de más de 2 h (**antes de las 11:00**, Perú) y respuesta/registro de asistencia.
+Conteo vigente: **103/12/0**, siete de las nueve historias solicitadas aceptadas.
+
+**Avance 30/11, 09:40:** tras aclarar la diferencia entre el aviso financiero #36
+y el recordatorio **#50 de la cita #36**, el usuario confirmó su llegada con
+«listo». #50 figura gestionado y su auditoría registra **09:38:35**, administrador
+#1. **HU-097 completada**. La cita #36 sigue reprogramada a las 13:00, sin llegada,
+atención ni asistencia registrada; resta el mensaje real ASISTIRE y su registro
+en **Administrador → Citas → Registrar asistencia recibida #36**. Conteo **104/11/0**.
+
+**Corrección HU-039, 30/11:** se reprodujo el formulario abierto fuera de pantalla
+tras pulsar Registrar asistencia (posición 1924 px en ventana de 1000 px). Citas
+ahora desplaza al formulario y enfoca el teléfono después del render. Compilación
+correcta y **dos recorridos Edge** aprobados en escritorio/móvil, incluidas visibilidad,
+foco y registro persistido con datos aislados. En la aplicación real se comprobaron
+formulario en vista, teléfono enfocado, referencia vigente y botón habilitado con
+datos válidos; a las **10:10** la asistencia real seguía sin registrar. Resta la
+respuesta física y su registro por el usuario. Conteo conservado **104/11/0**.
+
+**Cierre final, 30/11 a las 10:46:** tras «LISTO SE ENVIO» y «YA SE REGISTRO OSEA
+TODO CONFORME LISTO», se verificó la asistencia de **#36 a las 10:33:32**, autor
+administrador #1. **Un evento #34 y una notificación #60 al veterinario #6**.
+Repetir el registro conserva la fecha y no duplica efectos. HTTP y **tres vistas
+Edge reales** corroboraron la misma confirmación para Administrador, Cliente y
+Veterinario, sin errores JavaScript. **HU-039 completada; 9 de 9 solicitadas aceptadas**.
+El informe vigente registra **105/10/0**; matriz de evidencia en
+[CIERRE_NUEVE_WHATSAPP_2026-11-28.md](../docs/CIERRE_NUEVE_WHATSAPP_2026-11-28.md).
 
 ## Revisión del sistema — 26/11/2026
 

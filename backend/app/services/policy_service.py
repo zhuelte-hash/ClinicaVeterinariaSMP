@@ -40,13 +40,13 @@ class PolicyService:
         self.db.commit()
         return self.get()
 
-    def hours(self, date):
-        policy = self.get()
+    def hours(self, date, *, policy=None):
+        policy = policy if policy is not None else self.get()
         return next((item for item in policy.excepciones if item.fecha == date), next(item for item in policy.horarios if item.dia == date.weekday()))
 
-    def within_hours(self, start, duration):
+    def within_hours(self, start, duration, *, policy=None):
         local = start.astimezone(ZONE)
-        hours = self.hours(local.date())
+        hours = self.hours(local.date(), policy=policy)
         end = local + dt.timedelta(minutes=duration)
         start_time, end_time = local.time().replace(tzinfo=None), end.time().replace(tzinfo=None)
         overlaps_break = hours.descanso_inicio is not None and start_time < hours.descanso_fin and end_time > hours.descanso_inicio

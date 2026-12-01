@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, Subject, map, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { VeterinarianClinicalRecord } from '../../veterinarian/veterinarian.models';
+import { AttendanceContext } from '../../messaging/manual-messaging.models';
 
 export interface AdminProduct { id: number; sku: string; nombre: string; precio_venta: number | null; stock_actual: number; stock_minimo: number; activo: boolean; imagen_url: string; categoria_id: number; categoria_nombre: string; proveedor_id: number | null; descripcion: string | null; especies: string[]; unidad_medida: string; fraccionable: boolean; requiere_vencimiento: boolean; costo_unitario: number; marca?: string | null; presentacion?: string | null; subcategoria?: string | null; es_demostracion?: boolean; catalogo_origen?: { precio_compra?: string | null; tipo_precio_compra?: string; stock_inicial?: number; stock_demostracion?: boolean; fecha_vencimiento?: string | null; vencimiento_ficticio?: boolean; fecha_consulta?: string } | null; }
 export interface AdminClient { id: number; nombre: string; correo: string; telefono: string | null; direccion: string | null; mascotas: number; citas: number; ultima_cita: string | null; }
@@ -57,6 +58,7 @@ export class AdminApiService {
   getAppointmentVeterinarians(): Observable<CatalogOption[]> { return this.http.get<CatalogOption[]>(`${this.baseUrl}/citas/veterinarios`); }
   updateAppointment(id: number, data: { estado?: string; fecha_hora_programada?: string; veterinario_id?: number | null; nota_coordinacion?: string }): Observable<AdminAppointment> { return this.http.patch<AdminAppointment>(`${this.baseUrl}/citas/${id}`, data); }
   registerManualAttendance(id: number, data: { telefono_remitente: string; referencia: string }): Observable<{ cita_id: number; asistencia_confirmada_en: string }> { return this.http.post<{ cita_id: number; asistencia_confirmada_en: string }>(`${this.baseUrl}/operaciones/citas/${id}/asistencia-manual`, data); }
+  getManualAttendance(id: number): Observable<AttendanceContext> { return this.http.get<AttendanceContext>(`${this.baseUrl}/operaciones/citas/${id}/asistencia-manual`); }
   getClinicalRecords(): Observable<AdminClinicalRecord[]> { return this.http.get<AdminClinicalRecord[]>(`${this.baseUrl}/historial-clinico`); }
   getAdminNotifications(unread = false): Observable<AdminUserNotification[]> { return this.http.get<AdminUserNotification[]>(`${this.baseUrl}/notificaciones`, { params: unread ? { no_leidas: 'true' } : {} }); }
   createNotification(data: { usuario_id: number; tipo: string; titulo: string; mensaje: string }): Observable<AdminUserNotification> { return this.http.post<AdminUserNotification>(`${this.baseUrl}/notificaciones`, data); }

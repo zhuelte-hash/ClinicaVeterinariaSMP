@@ -10,7 +10,7 @@
     [class.sidebar-collapsed]="collapsed()"
     [class.drawer-open]="drawerOpen()"
   >
-    <div class="brand-row flex h-20 items-center gap-3 px-4">
+    <div class="brand-row flex h-20 shrink-0 items-center gap-3 px-4">
       <img src="/logo.png" alt="San Martín de Porres" class="brand-mark h-11 w-11 shrink-0 rounded-full object-contain" />
       @if (!collapsed()) {
         <div class="min-w-0">
@@ -24,44 +24,51 @@
     </div>
 
     @if (!collapsed()) {
-      <div class="mx-3 mt-4 rounded-2xl border border-white/10 bg-white/[.07] p-3">
+      <div class="mx-3 mt-4 shrink-0 rounded-2xl border border-white/10 bg-white/[.07] p-3">
         <div class="flex items-center gap-2 text-xs font-semibold text-slate-100"><span class="h-2 w-2 rounded-full bg-[#56c4d8] shadow-[0_0_0_4px_rgb(86_196_216/.14)]"></span>Sistema operativo</div>
         <p class="mt-1.5 text-[10px] leading-4 text-slate-400">Todos los servicios funcionan correctamente.</p>
       </div>
     }
 
-    <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-5" aria-label="Navegación administrativa">
-      @if (!collapsed()) { <p class="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-[#8bd7e5]">Administración</p> }
-      @for (item of navItems(); track item.path) {
-        <a
-          [routerLink]="item.path"
-          routerLinkActive="active-link"
-          ariaCurrentWhenActive="page"
-          (click)="closeDrawer()"
-          class="nav-link group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium text-teal-50 transition"
-          [title]="collapsed() ? item.label : ''"
-        >
-          <span class="nav-icon grid h-8 w-8 shrink-0 place-items-center rounded-xl">
-            <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              @switch (item.icon) {
-                @case ('grid') { <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/> }
-                @case ('box') { <path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/> }
-                @case ('stock') { <path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/> }
-                @case ('tag') { <path d="M20 13 13 20l-9-9V4h7l9 9Z"/><circle cx="8" cy="8" r="1"/> }
-                @case ('calendar') { <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/> }
-                @case ('sale') { <path d="M4 4h16v16H4zM8 15h8M9 9h6M12 7v4"/> }
-                @case ('bell') { <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/> }
-                @case ('users') { <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/> }
-                @case ('settings') { <circle cx="12" cy="12" r="3"/><path d="M19.4 15a2 2 0 0 0 .4 2.2l.1.1-2.6 2.6-.1-.1a2 2 0 0 0-2.2-.4 2 2 0 0 0-1.2 1.8V21h-3.6v-.2A2 2 0 0 0 9 19a2 2 0 0 0-2.2.4l-.1.1-2.6-2.6.1-.1A2 2 0 0 0 4.6 15a2 2 0 0 0-1.8-1.2H3v-3.6h.2A2 2 0 0 0 5 9a2 2 0 0 0-.4-2.2l-.1-.1 2.6-2.6.1.1A2 2 0 0 0 9 4.6a2 2 0 0 0 1.2-1.8V3h3.6v.2A2 2 0 0 0 15 5a2 2 0 0 0 2.2-.4l.1-.1 2.6 2.6-.1.1A2 2 0 0 0 19.4 9a2 2 0 0 0 1.8 1.2h.2v3.6h-.2A2 2 0 0 0 19.4 15Z"/> }
-              }
-            </svg>
-          </span>
-          @if (!collapsed()) { <span>{{ item.label }}</span> }
-        </a>
+    <nav class="sidebar-nav flex-1 overflow-y-auto px-3 py-4" aria-label="Navegación administrativa">
+      @for (group of navGroups(); track group.id) {
+        <div class="nav-group" role="group" [attr.aria-labelledby]="'admin-nav-' + group.id">
+          <p [id]="'admin-nav-' + group.id" class="nav-group-heading" [class.sr-only]="collapsed()">{{ group.label }}</p>
+          <div class="nav-group-links">
+            @for (item of group.items; track item.path) {
+              <a
+                [routerLink]="item.path"
+                routerLinkActive="active-link"
+                ariaCurrentWhenActive="page"
+                (click)="closeDrawer()"
+                class="nav-link group flex items-center gap-3 rounded-2xl px-3 py-2 text-sm font-medium text-teal-50 transition"
+                [title]="collapsed() ? item.label : ''"
+                [attr.aria-label]="item.label"
+              >
+                <span class="nav-icon grid h-8 w-8 shrink-0 place-items-center rounded-xl">
+                  <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    @switch (item.icon) {
+                      @case ('grid') { <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/> }
+                      @case ('box') { <path d="m4 7 8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/> }
+                      @case ('stock') { <path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/> }
+                      @case ('tag') { <path d="M20 13 13 20l-9-9V4h7l9 9Z"/><circle cx="8" cy="8" r="1"/> }
+                      @case ('calendar') { <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/> }
+                      @case ('sale') { <path d="M4 4h16v16H4zM8 15h8M9 9h6M12 7v4"/> }
+                      @case ('bell') { <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/> }
+                      @case ('users') { <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/> }
+                      @case ('settings') { <circle cx="12" cy="12" r="3"/><path d="M19.4 15a2 2 0 0 0 .4 2.2l.1.1-2.6 2.6-.1-.1a2 2 0 0 0-2.2-.4 2 2 0 0 0-1.2 1.8V21h-3.6v-.2A2 2 0 0 0 9 19a2 2 0 0 0-2.2.4l-.1.1-2.6-2.6.1-.1A2 2 0 0 0 4.6 15a2 2 0 0 0-1.8-1.2H3v-3.6h.2A2 2 0 0 0 5 9a2 2 0 0 0-.4-2.2l-.1-.1 2.6-2.6.1.1A2 2 0 0 0 9 4.6a2 2 0 0 0 1.2-1.8V3h3.6v.2A2 2 0 0 0 15 5a2 2 0 0 0 2.2-.4l.1-.1 2.6 2.6-.1.1A2 2 0 0 0 19.4 9a2 2 0 0 0 1.8 1.2h.2v3.6h-.2A2 2 0 0 0 19.4 15Z"/> }
+                    }
+                  </svg>
+                </span>
+                @if (!collapsed()) { <span>{{ item.label }}</span> }
+              </a>
+            }
+          </div>
+        </div>
       }
     </nav>
 
-    <button (click)="logout()" class="m-3 flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 text-xs font-bold text-[#8bd7e5] transition hover:border-[#56c4d8] hover:bg-[#56c4d8]/10 hover:text-white" aria-label="Cerrar sesión">
+    <button (click)="logout()" class="m-3 flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 text-xs font-bold text-[#8bd7e5] transition hover:border-[#56c4d8] hover:bg-[#56c4d8]/10 hover:text-white" aria-label="Cerrar sesión">
       <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>
       @if (!collapsed()) { <span>Cerrar sesión</span> }
     </button>

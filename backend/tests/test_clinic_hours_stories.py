@@ -3,11 +3,11 @@ import copy
 import datetime as dt
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from test_admin_clinical_flows import clinic
 from test_priority_stories import operations
-from app.models.clinic import Cita, HorarioVeterinario
+from app.models.clinic import BloqueoHorario, Cita, EstadoCita, HorarioVeterinario, Servicio
 from app.models.operations import EventoAuditoria, Sucursal
 from app.models.user import PermisoRol, TipoUsuario, Usuario
 from app.services.policy_service import ZONE
@@ -140,3 +140,43 @@ def test_admin_professional_hours_are_scoped_persistent_and_affect_reservations(
     db.get(Usuario, 2).activo = False
     db.commit()
     assert http.get(url, headers=headers[4]).status_code == 404
+
+
+def test_availability_batches_remote_queries_and_preserves_interval_boundaries(operations):
+    http, db, _, start, _ = operations
+    date = start.astimezone(ZONE).date()
+    midnight = dt.datetime.combine(date, dt.time.min, ZONE).astimezone(dt.timezone.utc)
+    db.get(Usuario, 3).activo = False  # Mismo escenario operativo: un solo veterinario.
+    db.get(Servicio, 1).duracion_estimada_min = 60
+    appointment = db.get(Cita, 1)
+    appointment.fecha_hora_programada = midnight + dt.timedelta(hours=10)
+    appointment.fecha_hora_fin_programada = midnight + dt.timedelta(hours=10, minutes=30)
+    db.get(Cita, 2).estado = EstadoCita.CANCELADA
+    db.add_all([
+        BloqueoHorario(veterinario_id=2, fecha_hora_inicio=midnight - dt.timedelta(hours=1),
+                       fecha_hora_fin=midnight + dt.timedelta(hours=8, minutes=30), motivo="Bloqueo desde el dia anterior"),
+        BloqueoHorario(veterinario_id=2, fecha_hora_inicio=midnight + dt.timedelta(hours=13, minutes=30),
+                       fecha_hora_fin=midnight + dt.timedelta(hours=14), motivo="Bloqueo de media hora"),
+    ])
+    db.commit()
+    db.expire_all()
+    engine = db.get_bind()
+    queries = []
+
+    def count_queries(_connection, _cursor, statement, _parameters, _context, _many):
+        if statement.lstrip().upper().startswith("SELECT"):
+            queries.append(statement)
+
+    event.listen(engine, "before_cursor_execute", count_queries)
+    try:
+        response = http.get("/portal/disponibilidad", params={"servicio_id": 1, "fecha": date.isoformat()})
+    finally:
+        event.remove(engine, "before_cursor_execute", count_queries)
+    assert response.status_code == 200, response.text
+    slots = response.json()
+    actual = {dt.datetime.fromisoformat(slot["fecha_hora"]).astimezone(ZONE).strftime("%H:%M") for slot in slots}
+    expected = {"08:30", "09:00", "10:30", "11:00", "19:00"}
+    expected.update(f"{hour:02d}:{minute:02d}" for hour in range(14, 19) for minute in (0, 30))
+    assert actual == expected
+    assert all(slot["veterinario_id"] == 2 for slot in slots)
+    assert 0 < len(queries) <= 5, f"La disponibilidad realizo {len(queries)} consultas SELECT"

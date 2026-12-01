@@ -1,6 +1,7 @@
 """Cierre funcional manual: teléfono público, asistencia, bandejas y avisos vigentes."""
 import datetime as dt
 import json
+import re
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
@@ -84,6 +85,70 @@ def test_manual_attendance_persists_in_all_agendas_once_with_operator_audit(oper
     assert next(item for item in admin if item["id"] == 1)["asistencia_confirmada_en"]
     vet = http.get("/portal/veterinario/solicitudes?incluir_finalizadas=true", headers=headers[2]).json()
     assert next(item for item in vet if item["id"] == 1)["asistencia_confirmada_en"]
+
+
+def test_attendance_dialog_prepares_current_message_without_registering_or_enqueuing(operations, manual):
+    http, db, headers, *_ = operations
+    payload, instructions = reference(operations)
+    before_messages = len(db.scalars(select(MensajeSalida)).all())
+    endpoint = "/admin/operaciones/citas/1/asistencia-manual"
+    response = http.get(endpoint, headers=headers[4])
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert response.headers["cache-control"] == "private, no-store"
+    assert data["puede_registrar"] and data["asistencia_confirmada_en"] is None
+    assert data["cita_id"] == 1 and data["mascota_nombre"] == "Luna"
+    assert data["telefono_contacto"] == "51999888777"
+    assert urlsplit(data["whatsapp_url"]).path == "/51999888777"
+    assert parse_qs(urlsplit(data["whatsapp_url"]).query)["text"] == [data["mensaje_solicitud"]]
+    command = re.search(r"ASISTIRE 1 [0-9a-f]{16}\b", data["mensaje_solicitud"])[0]
+    assert command in instructions["comando"]
+    assert http.get(endpoint, headers=headers[4]).json()["mensaje_solicitud"] == data["mensaje_solicitud"]
+    assert db.get(Cita, 1).asistencia_confirmada_en is None
+    assert not db.scalars(select(Notificacion).where(Notificacion.tipo == "asistencia_confirmada")).all()
+    assert len(db.scalars(select(MensajeSalida)).all()) == before_messages
+
+    db.get(Cita, 1).telefono_contacto = "938304590"; db.commit()
+    current = http.get(endpoint, headers=headers[4]).json()
+    assert current["telefono_contacto"] == "51938304590"
+    assert command not in current["mensaje_solicitud"]
+    assert http.post(endpoint, headers=headers[4], json={**payload, "telefono_remitente": "938304590"}).status_code == 409
+    assert db.get(Cita, 1).asistencia_confirmada_en is None
+
+
+@pytest.mark.parametrize("case", ["arrived", "started", "cancelled", "past", "far", "inactive", "phone", "confirmed"])
+def test_attendance_dialog_explains_unavailable_cases_without_preparing_stale_messages(operations, manual, case):
+    http, db, headers, *_ = operations
+    reference(operations)
+    appointment = db.get(Cita, 1)
+    if case == "arrived": appointment.fecha_hora_llegada = now()
+    if case == "started": db.add(ProcesoAtencion(cita_id=1, mascota_id=1, tipo="medica", estado="en_atencion"))
+    if case == "cancelled": appointment.estado = EstadoCita.CANCELADA
+    if case == "past": appointment.fecha_hora_programada = now() - dt.timedelta(minutes=1)
+    if case == "far": appointment.fecha_hora_programada = now() + dt.timedelta(days=3)
+    if case == "inactive": db.get(Usuario, 1).activo = False
+    if case == "phone": appointment.telefono_contacto = "123"
+    if case == "confirmed": appointment.asistencia_confirmada_en = now()
+    db.commit()
+    response = http.get("/admin/operaciones/citas/1/asistencia-manual", headers=headers[4])
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert not data["puede_registrar"] and data["motivo"]
+    assert data["mensaje_solicitud"] is None and data["whatsapp_url"] is None
+    assert bool(data["asistencia_confirmada_en"]) == (case == "confirmed")
+
+
+def test_attendance_dialog_requires_edit_permission_and_selected_branch(operations, manual):
+    http, db, headers, *_ = operations
+    reference(operations)
+    endpoint = "/admin/operaciones/citas/1/asistencia-manual"
+    assert http.get(endpoint).status_code == 401
+    for identifier in (1, 2, 3, 5):
+        assert http.get(endpoint, headers=headers[identifier]).status_code == 403
+    db.add(Sucursal(id=2, nombre="Otra sede")); db.commit()
+    assert http.get(endpoint, headers={**headers[4], "X-Sucursal-ID": "2"}).status_code == 404
+    db.add(PermisoRol(rol=TipoUsuario.ADMINISTRADOR, modulo="citas", puede_ver=True, puede_editar=False)); db.commit()
+    assert http.get(endpoint, headers=headers[4]).status_code == 403
 
 
 @pytest.mark.parametrize("case", ["phone", "code", "other_id", "date", "inactive", "unverified", "arrived", "started", "cancelled", "permission", "branch", "client"])

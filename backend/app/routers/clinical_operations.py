@@ -213,6 +213,51 @@ def attendance_whatsapp(appointment_id: int, db: Db, user: Client):
             "instrucciones": "La clínica revisará el mensaje y registrará manualmente su referencia en Citas. El envío no confirma automáticamente la asistencia." if manual else "Envía el comando completo desde el contacto de la reserva para que lo registre el webhook."}
 
 
+@router.get("/admin/operaciones/citas/{appointment_id}/asistencia-manual")
+def manual_attendance_details(appointment_id: int, db: Db, user: Admin, response: Response):
+    from app.services.attendance_service import attendance_code
+    from app.services.whatsapp_config_service import normalized_phone
+    from app.services.policy_service import ZONE
+    if get_settings().whatsapp_provider != "manual":
+        raise HTTPException(409, "La recepción manual está disponible en el modo manual de WhatsApp")
+    if user.tipo != TipoUsuario.ADMINISTRADOR:
+        raise HTTPException(403, "La preparación del registro de asistencia corresponde a Administración")
+    check_permission(db, user, "citas", "editar")
+    appointment = db.scalar(select(Cita).where(Cita.id == appointment_id))
+    if appointment is None:
+        raise HTTPException(404, "Cita no encontrada en la sede seleccionada")
+    owner = appointment.mascota.cliente.usuario
+    branch = db.get(Sucursal, appointment.sucursal_id)
+    phone = normalized_phone(appointment.telefono_contacto or owner.telefono)
+    scheduled = aware(appointment.fecha_hora_programada)
+    current = now()
+    reason = None
+    if appointment.asistencia_confirmada_en:
+        reason = "La asistencia ya está registrada."
+    elif not owner.activo or not owner.correo_verificado or branch is None or not branch.activa:
+        reason = "La cuenta propietaria y la sede deben estar activas."
+    elif (appointment.estado not in {EstadoCita.CONFIRMADA, EstadoCita.REPROGRAMADA}
+          or appointment.proceso_atencion is not None or appointment.fecha_hora_llegada is not None
+          or scheduled <= current or scheduled.astimezone(ZONE).date() > current.astimezone(ZONE).date() + dt.timedelta(days=1)):
+        reason = "Solo se registra la asistencia de citas de hoy o mañana aún no iniciadas."
+    elif not 10 <= len(phone) <= 15 or phone.startswith("0"):
+        reason = "Actualiza el teléfono de contacto de la reserva antes de solicitar la confirmación."
+    message = None
+    if reason is None:
+        reference = f"ASISTIRE {appointment.id} {attendance_code(db, appointment)}"
+        message = (f"Hola {owner.nombre}, confirma tu asistencia a la cita de {appointment.mascota.nombre} "
+                   f"del {scheduled.astimezone(ZONE):%d/%m/%Y a las %H:%M}. "
+                   f"Responde con esta referencia completa:\n{reference}")
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"cita_id": appointment.id, "cliente_nombre": owner.nombre,
+            "mascota_nombre": appointment.mascota.nombre, "fecha_hora_programada": appointment.fecha_hora_programada,
+            "estado": appointment.estado, "telefono_contacto": phone,
+            "asistencia_confirmada_en": appointment.asistencia_confirmada_en,
+            "puede_registrar": reason is None, "motivo": reason,
+            "mensaje_solicitud": message,
+            "whatsapp_url": f"https://wa.me/{phone}?text={quote(message)}" if message else None}
+
+
 @router.post("/admin/operaciones/citas/{appointment_id}/asistencia-manual")
 def register_manual_attendance(appointment_id: int, data: ManualAttendance, db: Db, user: Admin, response: Response):
     import hmac

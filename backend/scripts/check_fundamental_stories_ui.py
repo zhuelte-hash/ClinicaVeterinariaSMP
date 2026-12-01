@@ -51,6 +51,8 @@ def run():
                         data = {"id": 1 if state["role"] == "cliente" else 4, "nombre": "María Pérez" if state["role"] == "cliente" else "Administración", "correo": "test@example.com", "tipo": state["role"], "activo": True, "telefono": "999888777", "sucursal_id": 1}
                     elif path == "/auth/me/permisos":
                         data = [{"modulo": module, "puede_ver": True, **{f"puede_{action}": state["write"] for action in ("crear", "editar", "eliminar", "aprobar")}} for module in MODULES]
+                    elif path == "/publico/contacto":
+                        data = {"telefono": "965939522", "telefono_mostrado": "965 939 522", "internacional": "51965939522", "whatsapp": "51965939522", "modo_whatsapp": "manual" if state.get("attendance_manual") else "twilio"}
                     elif path in {"/publico/institucional", "/admin/operaciones/configuracion"}:
                         data = policy
                     elif path == "/admin/configuracion":
@@ -126,7 +128,7 @@ def run():
                     elif path == "/portal/mascotas":
                         data = [pet]
                     elif path == "/portal/citas/1/asistencia-whatsapp":
-                        data = {"whatsapp_url": "https://wa.me/51965939522?text=ASISTIRE%201", "modo": "manual" if state.get("attendance_manual") else "automatico"}
+                        data = {"whatsapp_url": "https://wa.me/51965939522?text=ASISTIRE%201", "comando": "ASISTIRE 1", "instrucciones": "Envía el mensaje preparado desde el contacto de la reserva.", "modo": "manual" if state.get("attendance_manual") else "automatico"}
                     else:
                         data = []
                     route.fulfill(status=status, content_type="application/json", body=json.dumps(data))
@@ -300,6 +302,7 @@ def run():
                 expect(link).to_have_attribute("href", "https://wa.me/51965939522?text=ASISTIRE%201")
                 assert not state["confirmed"]
                 count += 1
+                page.get_by_role("button", name="Cerrar mensaje de asistencia", exact=True).click()
                 state["confirmed"] = True
                 page.get_by_role("button", name="Ya envié el mensaje: actualizar asistencia", exact=True).click()
                 expect(page.get_by_text("Asistencia confirmada por WhatsApp", exact=True)).to_be_visible()
@@ -308,6 +311,8 @@ def run():
                 state.update(confirmed=False, attendance_manual=True)
                 page.reload(wait_until="domcontentloaded")
                 page.get_by_role("button", name="Preparar confirmación", exact=True).click()
+                expect(page.get_by_label("Mensaje de asistencia", exact=True)).to_have_value("ASISTIRE 1")
+                page.get_by_role("button", name="Cerrar mensaje de asistencia", exact=True).click()
                 expect(page.get_by_text("La clínica revisará tu mensaje en WhatsApp y registrará su referencia en la agenda. Abrir el enlace no confirma la asistencia por sí solo.", exact=True)).to_be_visible()
                 expect(page.get_by_role("button", name="Actualizar confirmación registrada por la clínica", exact=True)).to_be_visible()
                 expect(page.get_by_role("button", name="Ya envié el mensaje: actualizar asistencia", exact=True)).to_have_count(0)

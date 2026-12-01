@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { Branch, BranchService } from '../../../core/services/branch.service';
 
 interface NavItem { label: string; path: string; icon: 'grid' | 'box' | 'stock' | 'tag' | 'calendar' | 'sale' | 'bell' | 'users' | 'settings'; }
+interface NavGroup { id: string; label: string; items: NavItem[]; }
 
 @Component({
   selector: 'app-admin-layout', standalone: true, imports: [FormsModule, RouterOutlet, RouterLink, RouterLinkActive, ThemeToggleComponent],
@@ -27,29 +28,55 @@ export class AdminLayoutComponent {
   readonly administratorName = computed(() => this.auth.currentUser()?.nombre || 'Administrador');
   readonly administratorInitials = computed(() => this.administratorName().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase());
   readonly today = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  private readonly allNavItems: NavItem[] = [
-    { label: 'WhatsApp manual', path: 'comunicaciones', icon: 'bell' },
-    { label: 'Ocupación de agenda', path: 'ocupacion', icon: 'calendar' },
-    { label: 'Sucursales', path: 'sucursales', icon: 'settings' },
-    { label: 'Tarifas y servicios', path: 'servicios', icon: 'tag' },
-    { label: 'Horarios y solicitudes', path: 'horarios', icon: 'calendar' },
-    { label: 'Recepción, lotes y unidades', path: 'recepciones', icon: 'stock' },
-    { label: 'Finanzas', path: 'finanzas', icon: 'sale' },
-    { label: 'Cierres de caja', path: 'cierres', icon: 'sale' },
-    { label: 'Auditoría', path: 'auditoria', icon: 'users' },
-    { label: 'Reportes Excel', path: 'reportes', icon: 'sale' },
-    { label: 'Órdenes y pagos', path: 'ordenes', icon: 'sale' },
-    { label: 'Pedidos web', path: 'pedidos-web', icon: 'sale' },
-    { label: 'Dashboard', path: 'dashboard', icon: 'grid' }, { label: 'Productos', path: 'productos', icon: 'box' },
-    { label: 'Inventario', path: 'inventario', icon: 'stock' }, { label: 'Categorías', path: 'categorias', icon: 'tag' },
-    { label: 'Proveedores', path: 'proveedores', icon: 'box' },
-    { label: 'Citas', path: 'citas', icon: 'calendar' }, { label: 'Ventas', path: 'ventas', icon: 'sale' },
-    { label: 'Notificaciones', path: 'notificaciones', icon: 'bell' },
-    { label: 'Usuarios', path: 'usuarios', icon: 'users' }, { label: 'Clientes', path: 'clientes', icon: 'users' },
-    { label: 'Historial clínico', path: 'historial-clinico', icon: 'stock' },
-    { label: 'Configuración', path: 'configuracion', icon: 'settings' },
+  private readonly allNavGroups: NavGroup[] = [
+    { id: 'inicio', label: 'Inicio', items: [
+      { label: 'Dashboard', path: 'dashboard', icon: 'grid' },
+    ] },
+    { id: 'atencion', label: 'Atención y clientes', items: [
+      { label: 'Citas', path: 'citas', icon: 'calendar' },
+      { label: 'Horarios y solicitudes', path: 'horarios', icon: 'calendar' },
+      { label: 'Ocupación de agenda', path: 'ocupacion', icon: 'calendar' },
+      { label: 'Clientes', path: 'clientes', icon: 'users' },
+      { label: 'Historial clínico', path: 'historial-clinico', icon: 'stock' },
+    ] },
+    { id: 'comunicaciones', label: 'Comunicaciones', items: [
+      { label: 'WhatsApp manual', path: 'comunicaciones', icon: 'bell' },
+      { label: 'Notificaciones', path: 'notificaciones', icon: 'bell' },
+    ] },
+    { id: 'inventario', label: 'Productos e inventario', items: [
+      { label: 'Productos', path: 'productos', icon: 'box' },
+      { label: 'Categorías', path: 'categorias', icon: 'tag' },
+      { label: 'Proveedores', path: 'proveedores', icon: 'box' },
+      { label: 'Inventario', path: 'inventario', icon: 'stock' },
+      { label: 'Recepción, lotes y unidades', path: 'recepciones', icon: 'stock' },
+    ] },
+    { id: 'ventas', label: 'Ventas y finanzas', items: [
+      { label: 'Órdenes y pagos', path: 'ordenes', icon: 'sale' },
+      { label: 'Ventas', path: 'ventas', icon: 'sale' },
+      { label: 'Pedidos web', path: 'pedidos-web', icon: 'sale' },
+      { label: 'Finanzas', path: 'finanzas', icon: 'sale' },
+      { label: 'Cierres de caja', path: 'cierres', icon: 'sale' },
+    ] },
+    { id: 'reportes', label: 'Reportes y auditoría', items: [
+      { label: 'Reportes Excel', path: 'reportes', icon: 'sale' },
+      { label: 'Auditoría', path: 'auditoria', icon: 'users' },
+    ] },
+    { id: 'administracion', label: 'Administración', items: [
+      { label: 'Tarifas y servicios', path: 'servicios', icon: 'tag' },
+      { label: 'Sucursales', path: 'sucursales', icon: 'settings' },
+      { label: 'Usuarios', path: 'usuarios', icon: 'users' },
+      { label: 'Configuración', path: 'configuracion', icon: 'settings' },
+    ] },
   ];
-  readonly navItems = computed(() => this.allNavItems.filter(item => { if (item.path === 'reportes') return ['ventas', 'citas', 'inventario'].some(module => this.auth.can(module)); const module = routeModule(`/admin/${item.path}`); return !module || this.auth.can(module); }));
+  readonly navGroups = computed(() => this.allNavGroups.map(group => ({
+    ...group, items: group.items.filter(item => this.canView(item)),
+  })).filter(group => group.items.length > 0));
+
+  private canView(item: NavItem): boolean {
+    if (item.path === 'reportes') return ['ventas', 'citas', 'inventario'].some(module => this.auth.can(module));
+    const module = routeModule(`/admin/${item.path}`);
+    return !module || this.auth.can(module);
+  }
 
   private readonly api = inject(AdminApiService);
   constructor(readonly auth: AuthService, private readonly router: Router) {

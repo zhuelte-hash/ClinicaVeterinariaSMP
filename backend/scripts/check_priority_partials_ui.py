@@ -24,6 +24,7 @@ from test_priority_communications import prescribe, close, messages
 from test_priority_partial_progress import signed_command
 from test_fundamental_stories import configure_phone
 from check_five_stories_ui import ASSETS, Handler
+from app.config import get_settings
 from app.models.clinic import Cita, EstadoCita
 from app.models.user import Usuario
 from app.security import create_access_token
@@ -35,6 +36,8 @@ from app.services.policy_service import ZONE
 @pytest.mark.parametrize("width,height", [(1440, 1000), (390, 844)])
 def test_five_priority_partials_in_browser(operations, mailbox, monkeypatch, width, height):
     http, db, headers, _, product = operations
+    # Este recorrido histórico acredita Meta/webhook con transportes sin configurar.
+    monkeypatch.setattr(get_settings(), "whatsapp_provider", "meta")
     account, code, _ = register(http, mailbox, "progress+ui@example.com")
     process = start_attention(http, db, headers); prescribe(http, headers, process, product)
     assert close(http, headers, process).status_code == 200
@@ -42,7 +45,7 @@ def test_five_priority_partials_in_browser(operations, mailbox, monkeypatch, wid
     configure_phone(db)
     appointment = db.get(Cita, 2)
     tomorrow = now().astimezone(ZONE).date() + dt.timedelta(days=1)
-    appointment.fecha_hora_programada = dt.datetime.combine(tomorrow, dt.time(10), ZONE)
+    appointment.fecha_hora_programada = dt.datetime.combine(tomorrow, dt.time(10), ZONE).astimezone(dt.timezone.utc)
     appointment.fecha_hora_fin_programada = appointment.fecha_hora_programada + dt.timedelta(minutes=30)
     db.commit()
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(ASSETS)))
@@ -100,10 +103,12 @@ def test_five_priority_partials_in_browser(operations, mailbox, monkeypatch, wid
             page.goto(base + "/reservar-cita", wait_until="domcontentloaded")
             attendance = page.locator("app-attendance-confirmation")
             attendance.get_by_role("button", name="Preparar confirmación", exact=True).click()
-            prepared = attendance.get_by_role("link", name="Abrir WhatsApp para enviar", exact=True)
+            dialog = page.get_by_role("dialog", name="Confirmar asistencia por WhatsApp", exact=True)
+            prepared = dialog.get_by_role("link", name="Abrir WhatsApp para enviar", exact=True)
             expect(prepared).to_be_visible()
             command = parse_qs(urlsplit(prepared.get_attribute("href")).query)["text"][0]
             assert command.startswith("ASISTIRE 2 ") and db.get(Cita, 2).asistencia_confirmada_en is None
+            dialog.get_by_role("button", name="Cerrar mensaje de asistencia", exact=True).click()
             assert signed_command(http, monkeypatch, command, "browser-attendance").status_code == 200
             attendance.get_by_role("button", name="Ya envié el mensaje: actualizar asistencia", exact=True).click()
             expect(attendance.get_by_text("Asistencia confirmada por WhatsApp", exact=True)).to_be_visible()

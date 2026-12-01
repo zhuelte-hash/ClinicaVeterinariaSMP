@@ -1,4 +1,4 @@
-"""E34: WhatsApp manual en Edge con frontend compilado, API/JWT reales y SQLite aislada.
+"""WhatsApp manual y modales en Edge con frontend compilado, API/JWT reales y SQLite aislada.
 
 No envía mensajes externos. Se abre por proxy Playwright la aplicación real con
 sus permisos, persistencia y PDF; la fotografía procede del asset real del usuario.
@@ -32,6 +32,7 @@ from app.models.clinic import AplicacionPreventiva, Cita, EstadoCita, ProcesoAte
 from app.models.operations import MensajeSalida
 from app.security import create_access_token
 from app.services.access_service import now
+from app.services.messaging_service import MessagingService
 from app.services.policy_service import ZONE
 from sqlalchemy import select
 
@@ -45,7 +46,7 @@ def test_manual_stories_browser(operations, manual, monkeypatch, tmp_path, width
     recipe = db.scalar(select(MensajeSalida).where(MensajeSalida.evento == "receta"))
     appointment = db.get(Cita, 2)
     tomorrow = now().astimezone(ZONE).date() + dt.timedelta(days=1)
-    appointment.fecha_hora_programada = dt.datetime.combine(tomorrow, dt.time(10), ZONE)
+    appointment.fecha_hora_programada = dt.datetime.combine(tomorrow, dt.time(10), ZONE).astimezone(dt.timezone.utc)
     appointment.fecha_hora_fin_programada = appointment.fecha_hora_programada + dt.timedelta(minutes=30)
     appointment.estado = EstadoCita.CONFIRMADA
     db.commit()
@@ -109,25 +110,71 @@ def test_manual_stories_browser(operations, manual, monkeypatch, tmp_path, width
             client.goto(base + "/reservar-cita", wait_until="domcontentloaded")
             attendance = client.locator("app-attendance-confirmation")
             attendance.get_by_role("button", name="Preparar confirmación", exact=True).click()
-            prepared = attendance.get_by_role("link", name="Abrir WhatsApp para enviar", exact=True)
+            attendance_message = client.get_by_role("dialog", name="Confirmar asistencia por WhatsApp", exact=True)
+            expect(attendance_message).to_be_visible()
+            prepared = attendance_message.get_by_role("link", name="Abrir WhatsApp para enviar", exact=True)
             expect(prepared).to_be_visible()
             reference = parse_qs(urlsplit(prepared.get_attribute("href")).query)["text"][0]
             assert "ASISTIRE 2 " in reference and urlsplit(prepared.get_attribute("href")).path == "/51938304590"
+            assert "ASISTIRE 2 " in attendance_message.get_by_label("Mensaje de asistencia", exact=True).input_value()
             assert appointment.asistencia_confirmada_en is None
+            assert client.url == base + "/reservar-cita"
+            attendance_message.get_by_role("button", name="Cerrar mensaje de asistencia", exact=True).click()
+            expect(attendance_message).to_have_count(0)
 
             admin = session(4)
             admin.goto(base + "/admin/citas", wait_until="domcontentloaded")
             admin.get_by_role("button", name="Limpiar", exact=True).click()
             admin.get_by_role("button", name="Registrar asistencia recibida #2", exact=True).click()
-            admin.get_by_label("Teléfono del mensaje recibido", exact=True).fill("999888777")
+            attendance_registration = admin.get_by_role("dialog", name="Registrar asistencia recibida", exact=True)
+            expect(attendance_registration).to_be_visible()
+            expect(admin.get_by_role("heading", name="Registrar confirmación recibida · Cita #2", exact=True)).to_be_in_viewport()
+            expect(admin.get_by_label("Teléfono del mensaje recibido", exact=True)).to_be_in_viewport()
+            expect(admin.get_by_label("Teléfono del mensaje recibido", exact=True)).to_be_focused()
+            expect(admin.get_by_label("Teléfono del mensaje recibido", exact=True)).to_have_value("51999888777")
+            expect(admin.get_by_label("Referencia o mensaje de confirmación recibido", exact=True)).to_have_value("")
+            assert appointment.asistencia_confirmada_en is None
+            attendance_registration.get_by_text("Mensaje listo para solicitar la asistencia", exact=True).click()
+            request_text = attendance_registration.get_by_label("Mensaje de solicitud de asistencia", exact=True).input_value()
+            assert re.search(r"ASISTIRE 2 [0-9a-f]{16}", request_text)[0] in reference
+            expect(attendance_registration.get_by_role("link", name="Enviar solicitud por WhatsApp", exact=True)).to_have_attribute("href", re.compile(r"https://wa.me/51999888777\?"))
+            admin.keyboard.press("Escape")
+            expect(attendance_registration).to_have_count(0)
+            assert admin.url == base + "/admin/citas" and appointment.asistencia_confirmada_en is None
+            admin.get_by_role("button", name="Registrar asistencia recibida #2", exact=True).click()
+            admin.get_by_label("Referencia o mensaje de confirmación recibido", exact=True).fill("NOOOOO")
+            expect(admin.get_by_role("button", name="Registrar confirmación de asistencia", exact=True)).to_be_disabled()
+            expect(admin.get_by_text("Incluye una sola referencia completa", exact=False)).to_be_visible()
+            admin.get_by_label("Teléfono del mensaje recibido", exact=True).fill("995537421")
             admin.get_by_label("Referencia o mensaje de confirmación recibido", exact=True).fill(reference)
             admin.get_by_role("button", name="Registrar confirmación de asistencia", exact=True).click()
+            expect(attendance_registration.get_by_role("alert")).to_contain_text("El remitente debe coincidir")
+            assert appointment.asistencia_confirmada_en is None
+            admin.get_by_label("Teléfono del mensaje recibido", exact=True).fill("999888777")
+            admin.get_by_role("button", name="Registrar confirmación de asistencia", exact=True).click()
+            expect(attendance_registration).to_have_count(0)
+            assert admin.url == base + "/admin/citas"
             expect(admin.get_by_text("Asistencia confirmada por WhatsApp ·", exact=False).first).to_be_visible()
             assert appointment.asistencia_confirmada_en is not None
+            admin.evaluate("document.documentElement.dataset.theme = 'dark'")
             admin.locator('a[href*="tipo=cita"][href*="referencia=2"]').click()
-            expect(admin.get_by_text("Cita #2", exact=True)).to_be_visible()
+            contextual = admin.get_by_role("dialog", name="WhatsApp de esta cita", exact=True)
+            expect(contextual).to_be_visible()
+            assert admin.url == base + "/admin/citas"
+            expect(contextual.locator("b").filter(has_text=re.compile(r"^Cita #2$"))).to_be_visible()
+            assert contextual.locator("app-manual-inbox > section").evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(17, 28, 45)"
+            assert contextual.evaluate("el => el.scrollWidth <= el.clientWidth")
             admin.get_by_role("button", name="Ver todos los avisos", exact=True).click()
             expect(admin.get_by_role("button", name="Ver todos los avisos", exact=True)).to_have_count(0)
+            contextual.get_by_role("button", name="Registrar asistencia recibida", exact=True).click()
+            generic_attendance = admin.get_by_role("dialog", name="Registrar asistencia recibida", exact=True)
+            expect(generic_attendance.get_by_text("No hay citas futuras de hoy o mañana pendientes de confirmar asistencia.", exact=True)).to_be_visible()
+            generic_attendance.get_by_role("button", name="Cerrar registro de asistencia", exact=True).click()
+            admin.get_by_role("button", name="Cerrar WhatsApp manual", exact=True).click()
+            expect(admin.get_by_role("dialog")).to_have_count(0)
+            assert admin.url == base + "/admin/citas"
+            assert admin.get_by_label("Desde", exact=True).input_value() == ""
+            admin.evaluate("document.documentElement.dataset.theme = 'light'")
             attendance.get_by_role("button", name="Actualizar confirmación registrada por la clínica", exact=True).click()
             expect(attendance.get_by_text("Asistencia confirmada por WhatsApp", exact=True)).to_be_visible()
 
@@ -141,6 +188,8 @@ def test_manual_stories_browser(operations, manual, monkeypatch, tmp_path, width
             vet.get_by_role("button", name=f"Preparar aviso #{recipe.id}", exact=True).click()
             assert "OC-" in vet.get_by_label("Texto para WhatsApp", exact=True).input_value()
             expect(vet.get_by_role("link", name="Abrir chat de WhatsApp", exact=True)).to_have_attribute("href", re.compile(r"https://wa.me/51999888777\?"))
+            expect(vet.get_by_role("dialog", name=f"Mensaje preparado #{recipe.id}", exact=True)).to_be_visible()
+            vet.get_by_role("button", name="Cerrar mensaje preparado", exact=True).click()
             vet.evaluate("window.open = () => ({opener: null, location: {replace: url => {window.__openedWhatsappUrl = url;}}, close: () => {window.__closedWhatsappPopup = true;}})")
             vet.get_by_role("button", name=f"Abrir WhatsApp #{recipe.id}", exact=True).click()
             expect(vet.get_by_label("Texto para WhatsApp", exact=True)).to_be_visible()
@@ -172,6 +221,9 @@ def test_manual_stories_browser(operations, manual, monkeypatch, tmp_path, width
                 cashier.get_by_role("button", name="Descargar PDF del aviso", exact=True).click()
             assert download.value.suggested_filename == f"aviso-{receipt.id}.pdf"
             assert db.get(Producto, product).stock_actual == 8
+            cashier.get_by_role("button", name="Cerrar mensaje preparado", exact=True).click()
+            cashier.get_by_role("button", name="Cerrar WhatsApp manual", exact=True).click()
+            assert cashier.url == base + "/caja/ordenes"
 
             followup = ProcesoAtencion(mascota_id=1, tipo="medica", estado="cerrada", fecha_cierre=now() - dt.timedelta(hours=25))
             db.add(followup); db.flush(); db.add(ProcesoAtencionMedica(proceso_id=followup.id, veterinario_id=2))
@@ -186,19 +238,64 @@ def test_manual_stories_browser(operations, manual, monkeypatch, tmp_path, width
             survey_text = admin.get_by_label("Texto para WhatsApp", exact=True).input_value()
             assert base + "/encuesta/" in survey_text
             token = re.search(r"/encuesta/([A-Za-z0-9_-]+)", survey_text)[1]
+            admin.keyboard.press("Escape")
+            expect(admin.get_by_role("dialog")).to_have_count(0)
             public.goto(base + "/encuesta/" + token, wait_until="domcontentloaded")
             public.get_by_role("combobox").select_option(label="5 · Excelente")
             public.get_by_label("Comentario opcional", exact=True).fill("Prueba funcional de la encuesta")
             public.get_by_role("button", name="Enviar valoración", exact=True).click()
             expect(public.get_by_text("Gracias. Tu respuesta ya fue registrada.", exact=True)).to_be_visible()
             assert http.post(f"/encuestas/{token}", json={"valoracion": 1}).status_code == 409
+
+            for action, hour in (("preparar", 12), ("gestionar", 13)):
+                scheduled = dt.datetime.combine(tomorrow, dt.time(hour), ZONE)
+                stale_appointment = Cita(
+                    mascota_id=1, servicio_id=1, veterinario_id=2, estado=EstadoCita.CONFIRMADA,
+                    fecha_hora_programada=scheduled.astimezone(dt.timezone.utc),
+                    fecha_hora_fin_programada=(scheduled + dt.timedelta(minutes=30)).astimezone(dt.timezone.utc),
+                )
+                db.add(stale_appointment); db.flush()
+                stale = MessagingService(db).to_user(
+                    stale_appointment.mascota.cliente.usuario, "cita_confirmada", f"ui-stale-{uuid4()}",
+                    {"nombre": "María Pérez", "mascota": "Luna", "fecha": scheduled.strftime("%d/%m/%Y %H:%M")},
+                    entity_id=stale_appointment.id,
+                )
+                db.commit()
+                admin.goto(base + f"/admin/comunicaciones?tipo=cita&referencia={stale_appointment.id}&evento=cita_confirmada", wait_until="domcontentloaded")
+                expect(admin.get_by_role("button", name=f"Preparar aviso #{stale.id}", exact=True)).to_be_visible()
+                if action == "gestionar":
+                    admin.get_by_role("button", name=f"Preparar aviso #{stale.id}", exact=True).click()
+                    expect(admin.get_by_label("Texto para WhatsApp", exact=True)).to_be_visible()
+                started = http.post(f"/portal/veterinario/solicitudes/{stale_appointment.id}/atencion/iniciar", headers=headers[2], json={})
+                assert started.status_code == 201, started.text
+                if action == "preparar":
+                    invalidated = http.post(f"/operaciones/comunicaciones/manuales/{stale.id}/preparar", headers=headers[4], json={})
+                    assert invalidated.status_code == 409
+                    admin.evaluate("window.open = () => ({opener: null, location: {replace: () => {window.__invalidWhatsappOpened = true;}}, close: () => {window.__closedWhatsappPopup = true;}})")
+                    admin.get_by_role("button", name=f"Abrir WhatsApp #{stale.id}", exact=True).click()
+                else:
+                    admin.get_by_role("button", name="Registrar gestión manual", exact=True).click()
+                expect(admin.get_by_role("alert")).to_contain_text("inició su atención")
+                expect(admin.get_by_role("button", name=f"Preparar aviso #{stale.id}", exact=True)).to_have_count(0)
+                expect(admin.get_by_label("Texto para WhatsApp", exact=True)).to_have_count(0)
+                expect(admin.get_by_text("No hay avisos en la sede y filtros seleccionados.", exact=True)).to_be_visible()
+                if action == "preparar":
+                    assert admin.evaluate("window.__closedWhatsappPopup === true && window.__invalidWhatsappOpened !== true")
+                assert stale.estado == "cancelado" and stale.enviado_en is None
+                assert admin.get_by_label("Tipo de aviso", exact=True).input_value() == "cita_confirmada"
+                admin.get_by_label("Estado de gestión", exact=True).select_option("cancelado")
+                admin.get_by_role("button", name="Filtrar bandeja manual", exact=True).click()
+                expect(admin.get_by_role("heading", name=f"Confirmación de cita · #{stale.id}", exact=True)).to_be_visible()
+                expect(admin.get_by_text(stale.error, exact=True)).to_be_visible()
+                expect(admin.get_by_role("button", name=f"Abrir WhatsApp #{stale.id}", exact=True)).to_have_count(0)
+
             assert not errors, errors
             assert vet.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert cashier.evaluate("document.documentElement.scrollWidth <= innerWidth")
             for context in contexts:
                 context.close()
             browser.close()
-        print(f"Edge {width}x{height}: teléfono público, galería real, contacto, asistencia persistida, bandejas por rol, receta/boleta PDF y encuesta única; API/JWT reales, SQLite aislada, sin envíos externos.")
+        print(f"Edge {width}x{height}: mensajes y asistencia en modales, texto preparado, contacto precargado, contexto/filtros conservados, receta/boleta PDF, encuesta única y conflictos actualizados; API/JWT reales, SQLite aislada, sin envíos externos.")
     finally:
         server.shutdown(); server.server_close()
 
