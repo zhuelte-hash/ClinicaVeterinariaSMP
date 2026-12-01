@@ -60,5 +60,6 @@ que el sistema prepara para el cliente.
   fecha de asistencia, evento ni notificación. Sin errores JavaScript.
 
 Las nueve historias previamente aceptadas conservan su cierre en
-[la matriz E36](CIERRE_NUEVE_WHATSAPP_2026-11-28.md): **105 completadas, 10 parciales,
-0 pendientes** en el conjunto del informe.
+[la matriz E36](CIERRE_NUEVE_WHATSAPP_2026-11-28.md). La integración posterior de los
+cierres documentados en `f5f3ffb` dejó **115 completadas, 0 parciales, 0 pendientes**;
+véase [la consolidación](CONSOLIDACION_CIERRES_2026-11-30.md).

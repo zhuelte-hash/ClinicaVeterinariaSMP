@@ -351,8 +351,10 @@ La reserva mantiene su validación transaccional de conflictos.
   trabajo. No se incluyen JWT, contraseñas ni referencias privadas de asistencia
   en esta documentación.
 
-**Estado de aceptación:** **105 completadas, 10 parciales y 0 pendientes** después
-del cierre de **las nueve historias solicitadas**. Este grupo tiene **9 de 9 aceptadas**,
+**Estado de aceptación del grupo:** **9 de 9 aceptadas**. Su cierre local dejó el
+informe en 105 completadas y 10 parciales; la consolidación posterior con `f5f3ffb`
+incorpora los otros diez cierres y deja **115 completadas, 0 parciales y 0 pendientes**.
+Detalle en [la consolidación E36](CONSOLIDACION_CIERRES_2026-11-30.md). Este grupo mantiene las nueve aceptadas,
 incluidas respuesta real y asistencia registrada. Las verificaciones técnicas anteriores no
 realizaron envíos externos; la bienvenida, el recordatorio y las cancelaciones al
 cliente y al veterinario fueron enviados por el usuario durante el recorrido guiado.

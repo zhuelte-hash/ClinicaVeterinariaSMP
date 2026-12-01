@@ -30,6 +30,7 @@ from app.main import app
 from app.routers import operations as operations_routes
 from app.models.clinic import AplicacionPreventiva, Cita, EstadoCita, ProcesoAtencion, ProcesoAtencionMedica, Producto
 from app.models.operations import MensajeSalida
+from app.models.user import Cliente, Usuario
 from app.security import create_access_token
 from app.services.access_service import now
 from app.services.messaging_service import MessagingService
@@ -289,6 +290,21 @@ def test_manual_stories_browser(operations, manual, monkeypatch, tmp_path, width
                 expect(admin.get_by_text(stale.error, exact=True)).to_be_visible()
                 expect(admin.get_by_role("button", name=f"Abrir WhatsApp #{stale.id}", exact=True)).to_have_count(0)
 
+            # HU-107: el enlace debe permitir leer el resultado en el portal del dueño.
+            result_text = "PRUEBA HU-107 — Resultado disponible únicamente para el propietario."
+            assert http.patch(f"/portal/veterinario/atenciones/{process}/resultados", headers=headers[2], json={"examenes_resultados": result_text}).status_code == 200
+            owner = session(1)
+            owner.goto(base + "/mis-mascotas", wait_until="domcontentloaded")
+            expect(owner.get_by_text(result_text, exact=True)).to_be_visible()
+            owner.get_by_role("button", name="Actualizar resultados", exact=True).first.click()
+            expect(owner.get_by_text(result_text, exact=True)).to_be_visible()
+            assert owner.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            db.add(Usuario(id=6, nombre="Otro propietario", correo="otro-hu107@example.test", contrasena="hash", tipo="cliente", correo_verificado=True))
+            db.flush(); db.add(Cliente(usuario_id=6)); db.commit()
+            outsider = session(6)
+            outsider.goto(base + "/mis-mascotas", wait_until="domcontentloaded")
+            expect(outsider.get_by_text(result_text, exact=True)).to_have_count(0)
+            assert result_text not in http.get("/portal/mascotas/1/historial", headers={"Authorization": f"Bearer {create_access_token(6)}"}).text
             assert not errors, errors
             assert vet.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert cashier.evaluate("document.documentElement.scrollWidth <= innerWidth")

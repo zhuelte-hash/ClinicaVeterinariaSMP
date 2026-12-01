@@ -59,7 +59,13 @@ def run_automations(db, *, manual_button=False):
         for item in preventives:
             process = db.get(ProcesoAtencion, item.proceso_id)
             owner = process.mascota.cliente.usuario
-            service.to_user(owner, "vacuna", f"vacuna:{item.id}:{item.proxima_fecha}", {"nombre": owner.nombre, "mascota": process.mascota.nombre, "producto": item.producto, "fecha": item.proxima_fecha}, entity_id=item.id)
+            message = service.to_user(owner, "vacuna", f"vacuna:{item.id}:{item.proxima_fecha}", {"nombre": owner.nombre, "mascota": process.mascota.nombre, "producto": item.producto, "fecha": item.proxima_fecha}, entity_id=item.id)
+            from app.services.notice_validity_service import VACCINE_DATE_CHANGED
+            # Volver a una fecha previamente cancelada recupera su aviso sin
+            # duplicar claves ni reenviar uno que ya se gestionó.
+            if message.estado == "cancelado" and message.error == VACCINE_DATE_CHANGED:
+                message.estado = "pendiente_manual" if get_settings().whatsapp_provider == "manual" else "pendiente"
+                message.error, message.proximo_intento, message.intentos = None, None, 0
         pending = db.scalars(select(OrdenPendiente).where(OrdenPendiente.estado == "pendiente", OrdenPendiente.fecha <= current - dt.timedelta(hours=2)).with_for_update(skip_locked=True)).all()
         for order in pending:
             if not has_payment_or_proof(db, order):

@@ -11,6 +11,7 @@ from app.services.access_service import aware
 from app.services.whatsapp_config_service import normalized_phone
 
 APPOINTMENT_EVENTS = {"cita_confirmada", "cita_reprogramada", "veterinario_reprogramacion", "veterinario_cancelacion"}
+VACCINE_DATE_CHANGED = "La próxima fecha de la vacuna cambió; prepara los avisos programados para la fecha vigente."
 
 
 def cancel(item, reason):

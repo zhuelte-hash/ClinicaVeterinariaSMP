@@ -1,5 +1,16 @@
 # Cierre guiado de las 18 historias de WhatsApp por botones
 
+## Consolidación de ambos grupos — 30/11/2026
+
+Los nueve cierres locales y los nueve de WhatsApp del commit remoto `f5f3ffb`
+quedan incorporados con los alcances de prueba documentados. También se incorpora
+HU-018, aceptada visualmente en la rama remota. **Conteo consolidado del informe:
+115 completadas, 0 parciales y 0 pendientes**. Las secciones de preparación y los
+estados anteriores conservan su contexto histórico.
+
+Detalle y precisiones de cada cierre remoto:
+[CONSOLIDACION_CIERRES_2026-11-30.md](CONSOLIDACION_CIERRES_2026-11-30.md).
+
 ## Preparación de las nueve historias solicitadas — 28/11/2026
 
 El usuario autorizó **938 304 590** para el cliente de prueba y el único
@@ -160,21 +171,21 @@ fecha e identificadores de operación sin copiar documentos privados ni tokens.
 | HU-032 | **Aceptada — 28/11/2026.** Tras la preparación inicial del aviso #15, cita #28, el usuario mostró el recordatorio de 2 h #25 de la misma cita, con cliente, mascota, fecha 28/11/2026 13:00 y referencia completa de asistencia. Después de la indicación de enviarlo por WhatsApp, confirmó «si llego». Recepción real del recordatorio comprobada por confirmación del usuario. |
 | HU-036 | **Aceptada — 28/11/2026.** Cita #30 cancelada desde cliente con motivo; aviso #20 único, también al repetir cancelación. Tras comprobar nuevamente su preparación, motivo y contacto por HTTP/Edge, el usuario siguió el envío guiado y confirmó **«SI LLEGO»**. Recepción real de la cancelación comprobada por su confirmación. |
 | HU-039 | **Aceptada — 30/11/2026.** El usuario confirmó «LISTO SE ENVIO» y «YA SE REGISTRO OSEA TODO CONFORME LISTO». Asistencia de **#36 registrada a las 10:33:32**, administrador #1; un evento de asistencia y una notificación al veterinario #6. Reintento HTTP conserva fecha y unicidad. La misma confirmación se comprobó por API y en Edge real para **Administrador, Cliente y Veterinario**, sin errores JavaScript. Se corrigió previamente la apertura fuera de pantalla y el foco del formulario. |
-| HU-050 | Pendiente |
-| HU-056 | Pendiente |
-| HU-066 | Pendiente |
-| HU-067 | Pendiente |
+| HU-050 | **Aceptada — cierre remoto 30/11/2026, f5f3ffb.** Receta de Chasca #9, aviso #49 y PDF enviados y abiertos en chat propio. Unicidad con cobertura técnica; alcance de prueba según consolidación. |
+| HU-056 | **Aceptada — cierre remoto 30/11/2026, f5f3ffb.** Vacunación desde Nueva atención y con reserva, registros #10/#11 y avisos #61/#63 gestionados en chat propio; no duplicación e invalidación por cambio de fecha documentadas. |
+| HU-066 | **Aceptada — cierre remoto 28/11/2026, f5f3ffb.** Aviso #28 de orden por S/ 50 enviado al chat propio; consulta posterior sin abonos ni venta en ese momento. |
+| HU-067 | **Aceptada — cierre remoto 28/11/2026, f5f3ffb.** Prueba complementaria por etapas: comprobante cargado y validado en Caja y enviado después al chat propio con leyenda. Alcance y orden de la prueba preservados en la consolidación. |
 | HU-097 | **Aceptada — 30/11/2026.** **Tramo de 2 h #25 recibido** según confirmación anterior. **Tramo de 24 h #50**, cita #36 de hoy a las 13:00, preparado y comprobado por HTTP/Edge dentro de su ventana. Tras la indicación de enviar el aviso correcto y confirmar su llegada, el usuario respondió **«listo»**. Auditoría de gestión manual: **09:38:35**, administrador #1, dentro de la ventana de más de 2 h; a las 09:40 seguía sin llegada ni atención. Ambos tramos recibidos en el alcance manual; límites e invalidación cubiertos por las regresiones E36. |
 | HU-098 | **Aceptada — 30/11/2026.** **Confirmación #39** recibida («LISTO TODO OKEY»), **cancelación #20** recibida («SI LLEGO») y **reprogramación #40** recibida: el usuario confirmó **«si llegron»** al preguntar expresamente por #40/#41 y el horario 30/11 a las 13:00. #40/#41 figuran en `gestionado_manual`, comprobado por HTTP/BD. Tres tipos recibidos, con fechas/contactos y vigencia comprobados durante su preparación. |
 | HU-099 | **Aceptada — 28/11/2026.** Cliente #11 con una bienvenida #11 única, abierta reiteradamente en Edge de escritorio/móvil sin duplicarse. El usuario mostró el mensaje preparado con nombre y destinatario de prueba, la bandeja con #11 en `gestionado_manual` y confirmó «si llego». El aviso histórico #6 pertenece al cliente #10, no duplica el alta #11. Se conserva como antecedente el envío de #6 comprobado el 26/11. |
-| HU-100 | Pendiente |
-| HU-101 | Pendiente |
-| HU-103 | Pendiente |
+| HU-100 | **Aceptada — cierre remoto 30/11/2026, f5f3ffb.** Seguimiento #66 de orden pendiente dentro de su ventana, enviado al chat propio y gestionado. Invalidación por pago con cobertura técnica. |
+| HU-101 | **Aceptada — cierre remoto 30/11/2026, f5f3ffb.** Confirmación #29 y boleta PDF de la orden probada enviadas y abiertas en chat propio; gestión corroborada. Variantes de venta directa y pedido web con cobertura técnica descrita. |
+| HU-103 | **Aceptada — cierre remoto 30/11/2026, f5f3ffb.** Ambos escenarios de vacunación y avisos #61/#63, preparación sin duplicados y cambio de próxima fecha con aviso #64 cancelado y #65 vigente. |
 | HU-104 | **Aceptada — 28/11/2026.** Texto personalizado guardado y aplicado a la bienvenida pendiente #11, visible en la captura del usuario con el nombre del cliente sustituido. Después de registrar la gestión manual, el usuario confirmó «si llego» al consultar la recepción del texto personalizado. La conservación del contenido histórico #6 se comprobó previamente por SHA-256 antes/después. Antecedente del 26/11: vista previa personalizada de cita_confirmada. |
 | HU-105 | **Aceptada — 30/11/2026.** Propuesta de #36 por el veterinario #6 y aceptación por el cliente #11, horario efectivo **30/11 a las 13:00**. Propuesta sola: **0 avisos**; tras aceptar: un aviso por destinatario. **#41** preparado y comprobado en su bandeja Edge real; gestión manual corroborada por HTTP/BD. El usuario confirmó **«si llegron»** al consultar la recepción de #40/#41 con ese horario. |
 | HU-106 | **Aceptada — 28/11/2026.** Avisos únicos al veterinario #6 desde ambos orígenes, citas #30/#31. El usuario confirmó **«SI LLEGO»** para **#21**, cancelación desde cliente, y después **«SI ESTA»** al consultar la recepción de **#24**, cancelación desde administración. Motivos y contacto autorizados comprobados en la preparación HTTP; #24 revalidado a las 23:47 con respuesta 200. Ambos orígenes recibidos según confirmación del usuario. |
-| HU-107 | Pendiente |
-| HU-108 | Pendiente |
+| HU-107 | **Aceptada — cierre remoto 30/11/2026, f5f3ffb.** Resultado ficticio de Chasca visible en el portal del propietario, aviso #67 enviado al chat propio y gestionado. Alcance local, sin otro dispositivo ni destinatario independiente acreditados. |
+| HU-108 | **Aceptada — cierre remoto 30/11/2026, f5f3ffb.** Encuesta #9 persistida y reapertura con agradecimiento sin formulario. Doble respuesta 409 comprobada en datos aislados; alcance local tras retirar el punto final del enlace, según consolidación. |
 
 Guía funcional original: `backend/PRUEBAS_WHATSAPP_BOTONES.md`.
 

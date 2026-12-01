@@ -34,6 +34,7 @@ from app.schemas.appointments import (
     ProcedureRead,
     PreventiveApplicationCreate,
     PreventiveApplicationRead,
+    PreventiveNextDateUpdate,
     VeterinarianAppointmentRead,
     VeterinarianClinicalRecordRead,
     VeterinarianPetRead,
@@ -593,6 +594,26 @@ def add_preventive(process_id: int, data: PreventiveApplicationCreate, db: DbSes
         return AppointmentService(db).add_preventive(veterinarian, process_id, data)
     except AppointmentNotFoundError as exc:
         raise _clinical_not_found(exc) from exc
+
+
+@router.patch("/veterinario/atenciones/{process_id}/preventivos/{application_id}/proxima-fecha", response_model=PreventiveApplicationRead, tags=["Portal veterinario"])
+def update_preventive_next_date(process_id: int, application_id: int, data: PreventiveNextDateUpdate, db: DbSession, veterinarian: CurrentVeterinarian):
+    try:
+        return AppointmentService(db).update_preventive_next_date(veterinarian, process_id, application_id, data)
+    except AppointmentNotFoundError as exc:
+        raise _clinical_not_found(exc) from exc
+    except CoordinationError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/veterinario/atenciones/{process_id}/vacuna-desde-ficha", response_model=PreventiveApplicationRead, tags=["Portal veterinario"])
+def register_record_vaccine(process_id: int, db: DbSession, veterinarian: CurrentVeterinarian):
+    try:
+        return AppointmentService(db).register_record_vaccine(veterinarian, process_id)
+    except AppointmentNotFoundError as exc:
+        raise _clinical_not_found(exc) from exc
+    except CoordinationError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.post("/veterinario/atenciones/{process_id}/imagenes", tags=["Portal veterinario"])

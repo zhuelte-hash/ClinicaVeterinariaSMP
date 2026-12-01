@@ -153,15 +153,19 @@ La recepción real en WhatsApp requiere completar la cuenta y el túnel de la gu
 
 ## Revisión actual de parciales y pendientes
 
-Estado de aceptación: **105 completadas, 10 parciales y 0 pendientes (115)**.
-El informe **3.20/E36** registra HU-032, HU-036, HU-039, HU-097, HU-098, HU-099, HU-104, HU-105 y HU-106 completadas tras la recepción
+Estado de aceptación consolidado: **115 completadas, 0 parciales y 0 pendientes (115)**.
+El informe **3.20/E36** incorpora los cierres locales y los documentados en el remoto
+`f5f3ffb`, con los alcances de chat propio, prueba local y cobertura técnica de cada caso.
+En el grupo local se registraron HU-032, HU-036, HU-039, HU-097, HU-098, HU-099, HU-104, HU-105 y HU-106 tras la recepción
 confirmada por el usuario de la bienvenida personalizada #11 y el recordatorio
 de 2 h #25, de la cancelación al cliente #20, de los avisos #21/#24 al veterinario
 y de las reprogramaciones #40/#41 y el recordatorio de 24 h #50.
 La respuesta de asistencia de #36 se registró el 30/11 a las 10:33; un evento y
 una notificación al veterinario, con reintento idempotente y visibilidad comprobada
 por HTTP/Edge para los tres roles. **Este grupo tiene 9 de 9 aceptadas**. En el
-conjunto del informe quedan 9 historias de WhatsApp por aceptar y HU-018.
+conjunto del informe se incorporaron también los otros nueve cierres de WhatsApp y
+la aceptación visual de HU-018. Detalle:
+[consolidación de cierres](../docs/CONSOLIDACION_CIERRES_2026-11-30.md).
 Como antecedente E33, HU-002 y HU-004 cerraron mediante recepción real en Gmail y aceptación manual del
 usuario: verificación e ingreso, recuperación, rechazo de contraseña anterior/enlace
 anterior y acceso con nueva clave. Tras otra recuperación en incógnito, la sesión
@@ -171,8 +175,7 @@ En E33 SMTP se conectó y autenticó correctamente. Se añadió recuperación al
 login; `npm run build` correcto (625,71 kB; avisos de presupuesto/CommonJS).
 
 Consulta [ESTADO_HISTORIAS.md](ESTADO_HISTORIAS.md) para la aceptación E36, las
-evidencias históricas y los criterios de las 10 historias todavía parciales
-(9 de WhatsApp y HU-018 de fotografías reales).
+evidencias históricas y los alcances de los cierres de las 115 historias consolidadas.
 La revalidación local anterior a E33 obtuvo 392 pruebas aprobadas
 y 24 omitidas por falta de PostgreSQL de prueba, sin fallos, y compilación correcta.
 Las evidencias completas de E32 que siguen corresponden a su ejecución histórica.

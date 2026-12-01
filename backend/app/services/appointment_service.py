@@ -26,6 +26,7 @@ from app.models.clinic import (
     ProcesoAtencionMedica,
     Servicio,
     TipoProcesoAtencion,
+    TipoAplicacionPreventiva,
 )
 from app.models.user import Cliente, Usuario, Veterinario
 from app.config import get_settings
@@ -45,6 +46,7 @@ from app.schemas.appointments import (
     PrescriptionCreate,
     ProcedureCreate,
     PreventiveApplicationCreate,
+    PreventiveNextDateUpdate,
     PetCreate,
     VeterinarianPetRead,
     VeterinarianWalkInCreate,
@@ -803,6 +805,7 @@ class AppointmentService:
             process.fecha_fin = None
         self._sync_pet_background(appointment.mascota, data)
         if data.estado == EstadoProcesoAtencion.CERRADA:
+            self._register_vaccine_from_record(process)
             self._create_billing_order(process, veterinarian)
         self.db.commit()
         return self.get_clinical_record_for_process(process.id)
@@ -947,6 +950,7 @@ class AppointmentService:
             if process.cita is not None:
                 process.cita.estado = EstadoCita.ATENDIDA
                 process.cita.estado_actualizado_por = veterinarian.id
+            self._register_vaccine_from_record(process)
             self._create_billing_order(process, veterinarian)
         self.db.commit()
         return process
@@ -1059,6 +1063,79 @@ class AppointmentService:
         values["fecha_realizacion"] = values["fecha_realizacion"] or datetime.datetime.now(datetime.timezone.utc)
         item = ProcedimientoRealizado(proceso_id=process_id, veterinario_id=veterinarian.id, **values)
         self.db.add(item)
+        self.db.commit()
+        self.db.refresh(item)
+        return item
+
+    def _register_vaccine_from_record(self, process: ProcesoAtencion) -> AplicacionPreventiva | None:
+        # La ficha y la aplicación se guardan en la misma transacción al cerrar.
+        # No se interpreta el texto libre como lote, dosis o laboratorio.
+        self.db.flush()
+        medical = self.db.get(ProcesoAtencionMedica, process.id)
+        record = self.db.scalar(select(FichaClinica).where(FichaClinica.proceso_medico_id == process.id))
+        if medical is None or record is None or not (record.vacunas or "").strip():
+            return None
+        existing = self.db.scalar(select(AplicacionPreventiva).where(
+            AplicacionPreventiva.proceso_id == process.id,
+            AplicacionPreventiva.tipo == TipoAplicacionPreventiva.VACUNA,
+        ))
+        if existing is not None:
+            return existing
+        vaccine = record.vacunas.strip()
+        item = AplicacionPreventiva(
+            proceso_id=process.id,
+            veterinario_id=medical.veterinario_id,
+            tipo=TipoAplicacionPreventiva.VACUNA,
+            producto=vaccine[:150],
+            fecha_aplicacion=aware(process.fecha_inicio).astimezone(CLINIC_TIMEZONE).date(),
+            proxima_fecha=process.proxima_fecha_control,
+            observaciones="\n".join(filter(None, [vaccine, process.observaciones])),
+        )
+        self.db.add(item)
+        return item
+
+    def register_record_vaccine(self, veterinarian: Usuario, process_id: int) -> AplicacionPreventiva:
+        process = self._owned_process(veterinarian.id, process_id)
+        if process is None:
+            raise AppointmentNotFoundError
+        # Serializa reintentos de recuperación para no duplicar la aplicación.
+        self.db.refresh(process, with_for_update=True)
+        if process.estado != EstadoProcesoAtencion.CERRADA:
+            raise CoordinationError("Guarda y cierra la atención antes de registrar la vacuna de la ficha")
+        item = self._register_vaccine_from_record(process)
+        if item is None:
+            raise CoordinationError("La ficha clínica no contiene una vacuna para registrar")
+        self.db.commit()
+        self.db.refresh(item)
+        return item
+
+    def update_preventive_next_date(self, veterinarian: Usuario, process_id: int, application_id: int, data: PreventiveNextDateUpdate) -> AplicacionPreventiva:
+        process = self._owned_process(veterinarian.id, process_id)
+        if process is None:
+            raise AppointmentNotFoundError
+        if process.estado == EstadoProcesoAtencion.CANCELADA:
+            raise CoordinationError("No puedes modificar una aplicación de una atención cancelada")
+        item = self.db.scalar(select(AplicacionPreventiva).where(
+            AplicacionPreventiva.id == application_id,
+            AplicacionPreventiva.proceso_id == process_id,
+        ).with_for_update())
+        if item is None:
+            raise AppointmentNotFoundError
+        date = data.proxima_fecha
+        if date is not None and (date < datetime.datetime.now(CLINIC_TIMEZONE).date() or date < item.fecha_aplicacion):
+            raise CoordinationError("La próxima fecha no puede ser anterior a hoy ni a la aplicación")
+        if item.proxima_fecha != date:
+            item.proxima_fecha = date
+            if item.tipo == TipoAplicacionPreventiva.VACUNA:
+                from app.models.operations import MensajeSalida
+                from app.services.notice_validity_service import VACCINE_DATE_CHANGED, cancel
+                pending = self.db.scalars(select(MensajeSalida).where(
+                    MensajeSalida.canal == "whatsapp", MensajeSalida.evento == "vacuna",
+                    MensajeSalida.entidad_id == item.id,
+                    MensajeSalida.estado.in_(["pendiente", "pendiente_manual", "pendiente_configuracion", "error"]),
+                ).with_for_update()).all()
+                for message in pending:
+                    cancel(message, VACCINE_DATE_CHANGED)
         self.db.commit()
         self.db.refresh(item)
         return item

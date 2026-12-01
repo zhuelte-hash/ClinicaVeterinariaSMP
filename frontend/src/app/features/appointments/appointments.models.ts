@@ -70,6 +70,8 @@ export interface ClinicalRecord {
   veterinario_id: number;
   veterinario_nombre: string;
   servicio_nombre: string;
+  archivos?: { id: number; tipo_examen: string; archivo_ruta: string; fecha_estudio: string }[];
+  ordenes_examen?: { id: number; tipo: string; resultado: string | null; interpretacion: string | null }[];
 }
 
 export interface AvailabilitySlot {

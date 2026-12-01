@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { NoticeService } from '../../core/services/notice.service';
 import { VeterinarianApiService } from './veterinarian-api.service';
-import { AppointmentSummary, ClinicalRecord, VeterinarianAppointment, VeterinarianClinicalRecord } from './veterinarian.models';
+import { AppointmentSummary, ClinicalRecord, PreventiveRecord, VeterinarianAppointment, VeterinarianClinicalRecord, clinicToday } from './veterinarian.models';
 import { clinicalDate, clinicalSearch, VeterinarianIconComponent, VeterinarianPaginationComponent, VeterinarianStatusComponent, VeterinarianTableState } from './veterinarian-table';
 import { ManualCommunicationsLinkComponent } from '../messaging/manual-communications-link.component';
 
@@ -67,6 +67,11 @@ export class VeterinarianModuleComponent {
   readonly status = signal('');
   readonly sort = signal('recent');
   readonly expandedRecord = signal<number | null>(null);
+  readonly editingPreventiveId = signal<number | null>(null);
+  readonly preventiveNextDate = signal('');
+  readonly preventiveSaving = signal(false);
+  readonly preventiveError = signal('');
+  readonly today = clinicToday();
   readonly pdfPetId = signal<number | null>(null);
   readonly dateLabel = clinicalDate;
   readonly summary = signal<AppointmentSummary>({ pendientes: 0, confirmadas: 0, atendidas: 0, proximas: 0 });
@@ -157,6 +162,45 @@ export class VeterinarianModuleComponent {
   canConfirm(appointment: VeterinarianAppointment): boolean { return ['pendiente_contacto', 'contactando_cliente', 'esperando_respuesta', 'requiere_otro_horario'].includes(appointment.estado); }
   canAttend(appointment: VeterinarianAppointment): boolean { return appointment.veterinario_id !== null && ['confirmada', 'reprogramada'].includes(appointment.estado); }
   toggleRecord(record: VeterinarianClinicalRecord): void { this.expandedRecord.update(id => id === record.id ? null : record.id); }
+
+  editPreventive(item: PreventiveRecord): void {
+    this.editingPreventiveId.set(item.id);
+    this.preventiveNextDate.set(item.proxima_fecha || '');
+    this.preventiveError.set('');
+  }
+
+  savePreventiveDate(record: VeterinarianClinicalRecord, item: PreventiveRecord): void {
+    if (this.preventiveSaving()) return;
+    const date = this.preventiveNextDate();
+    if (date && (date < this.today || date < item.fecha_aplicacion)) {
+      this.preventiveError.set('La próxima fecha no puede ser anterior a hoy ni a la aplicación.');
+      return;
+    }
+    this.preventiveSaving.set(true);
+    this.preventiveError.set('');
+    this.api.updatePreventiveNextDate(record.id, item.id, date || null).pipe(finalize(() => this.preventiveSaving.set(false))).subscribe({
+      next: () => {
+        this.editingPreventiveId.set(null);
+        this.notice.show('Próxima fecha guardada. Los avisos pendientes anteriores quedaron cancelados si cambió la fecha. Prepara los avisos programados desde WhatsApp manual.');
+        this.load();
+      },
+      error: (error: unknown) => this.preventiveError.set(this.errorText(error)),
+    });
+  }
+
+  canRegisterVaccine(record: VeterinarianClinicalRecord): boolean {
+    return record.estado === 'cerrada' && !!record.vacunas?.trim() && !record.aplicaciones_preventivas.some(item => item.tipo === 'vacuna');
+  }
+
+  registerRecordVaccine(record: VeterinarianClinicalRecord): void {
+    if (this.savingId() !== null || !this.canRegisterVaccine(record)) return;
+    this.savingId.set(record.id);
+    this.errorMessage.set('');
+    this.api.registerRecordVaccine(record.id).pipe(finalize(() => this.savingId.set(null))).subscribe({
+      next: () => { this.notice.show('Vacuna registrada. Prepara los avisos programados desde WhatsApp manual para generar el recordatorio si está dentro del plazo.'); this.load(); },
+      error: (error: unknown) => this.errorMessage.set(this.errorText(error)),
+    });
+  }
 
   startAttention(appointment: VeterinarianAppointment): void {
     void this.router.navigate(['/veterinario/atencion', appointment.id]);

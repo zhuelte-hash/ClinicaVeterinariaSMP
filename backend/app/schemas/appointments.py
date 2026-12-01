@@ -414,6 +414,11 @@ class ProcedureRead(ProcedureCreate):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PreventiveNextDateUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    proxima_fecha: datetime.date | None
+
+
 class PreventiveApplicationCreate(BaseModel):
     tipo: TipoAplicacionPreventiva
     producto: str = Field(min_length=1, max_length=150)

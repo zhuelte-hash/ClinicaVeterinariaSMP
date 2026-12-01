@@ -9,11 +9,11 @@ al intentar reutilizarlo. Segunda recuperación en incógnito con pérdida visua
 acceso de la sesión normal previa y recuperación del acceso tras autenticar con la
 última clave; no se inspeccionó HTTP. Diagnóstico SMTP conectado/autenticado.
 Detalle y límites en [ESTADO_HISTORIAS.md](ESTADO_HISTORIAS.md).
-Conteo vigente tras la aceptación manual E36 de HU-032, HU-036, HU-039, HU-097,
-HU-098, HU-099, HU-104, HU-105 y HU-106: **105 completadas, 10 parciales, 0 pendientes**. Las instrucciones y evidencias
-E20–E32 siguientes conservan su contexto histórico; los demás recorridos de
-WhatsApp siguen requiriendo su aceptación propia. Detalle en
-[la matriz E36](../docs/CIERRE_NUEVE_WHATSAPP_2026-11-28.md).
+Conteo vigente tras consolidar los cierres locales y remotos E36:
+**115 completadas, 0 parciales, 0 pendientes**. Las instrucciones y evidencias
+E20–E32 siguientes conservan su contexto histórico. Los alcances manuales y
+evidencias de ambos grupos se detallan en
+[la consolidación E36](../docs/CONSOLIDACION_CIERRES_2026-11-30.md).
 
 ## 1. Gmail: dos historias de acceso
 
