@@ -99,7 +99,7 @@ class SalesService:
         result = {"id": order.id, "codigo_orden": order.codigo_orden,
                   "fecha_emision": order.comprobante_venta.fecha_emision,
                   "cajero_id": order.cajero_id, "cajero_nombre": order.cajero.usuario.nombre,
-                  "cliente_nombre": order.cliente.usuario.nombre if order.cliente else None,
+                  "cliente_nombre": order.cliente_nombre or (order.cliente.usuario.nombre if order.cliente else None),
                   "medio_pago": order.medio_pago, "subtotal": order.subtotal,
                   "descuento": order.descuento, "impuesto": order.impuesto,
                   "total": order.monto_total,

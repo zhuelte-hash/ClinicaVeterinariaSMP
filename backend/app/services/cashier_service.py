@@ -201,7 +201,10 @@ class CashierService:
         return list(self.db.scalars(statement.order_by(Producto.nombre)).all())
 
     def get_clients(self, query: str | None = None) -> list[ClienteCajaRead]:
-        statement = select(Cliente, Usuario).join(Cliente.usuario)
+        last_dni = (select(OrdenCobro.cliente_dni)
+                    .where(OrdenCobro.cliente_id == Cliente.usuario_id, OrdenCobro.cliente_dni.is_not(None))
+                    .order_by(OrdenCobro.id.desc()).limit(1).correlate(Cliente).scalar_subquery())
+        statement = select(Cliente, Usuario, last_dni).join(Cliente.usuario)
         if query:
             pattern = f"%{query.strip()}%"
             statement = statement.where(
@@ -214,8 +217,9 @@ class CashierService:
                 nombre=user.nombre,
                 correo=user.correo,
                 telefono=client.telefono,
+                dni=dni,
             )
-            for client, user in rows
+            for client, user, dni in rows
         ]
 
     def get_services(self, query: str | None = None) -> list[Servicio]:
@@ -445,6 +449,7 @@ class CashierService:
             cajero_id=cashier.id,
             cliente_id=client.usuario_id if client else None,
             cliente_dni=data.cliente_dni,
+            cliente_nombre=data.cliente_nombre or (client.usuario.nombre if client else None),
             costo_delivery=costo_delivery,
             proceso_atencion_id=data.proceso_atencion_id,
             caja_id=register.id,
@@ -512,6 +517,7 @@ class CashierService:
             requested[key] = requested.get(key, 0) + item.cantidad
         existing = {(item.producto_id, item.servicio_id): item.cantidad for item in order.detalles}
         if (order.cajero_id != cashier.id or order.cliente_id != data.cliente_id
+                or (data.cliente_nombre is not None and order.cliente_nombre != data.cliente_nombre)
                 or order.cliente_dni != data.cliente_dni
                 or order.medio_pago != data.medio_pago or existing != requested
                 or order.estado_pago != EstadoPago.VALIDADO_CONFIRMADO
@@ -548,7 +554,7 @@ class CashierService:
             codigo_orden=order.codigo_orden,
             serie_correlativo=order.comprobante_venta.serie_correlativo,
             fecha_emision=order.comprobante_venta.fecha_emision,
-            cliente_nombre=order.cliente.usuario.nombre if order.cliente else None,
+            cliente_nombre=order.cliente_nombre or (order.cliente.usuario.nombre if order.cliente else None),
             cliente_correo=order.cliente.usuario.correo if order.cliente else None,
             cliente_dni=order.cliente_dni,
             cajero_nombre=order.cajero.usuario.nombre,

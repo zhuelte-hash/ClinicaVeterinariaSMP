@@ -48,6 +48,7 @@ export interface CashierClient {
   nombre: string;
   correo: string;
   telefono: string | null;
+  dni: string | null;
 }
 
 export interface CashierService {

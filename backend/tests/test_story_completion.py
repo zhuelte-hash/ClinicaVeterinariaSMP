@@ -211,3 +211,81 @@ def test_client_cannot_modify_suppliers_or_inventory(clinic):
     assert http.post("/admin/proveedores", json={"razon_social": "No autorizado"}).status_code == 403
     assert http.patch("/admin/inventario/1", json={"stock_actual": 2, "stock_anterior": 1, "motivo": "No autorizado"}).status_code == 403
     assert http.get("/admin/citas/reporte", params={"fecha_inicial": "2026-01-01", "fecha_final": "2026-12-31"}).status_code == 403
+
+
+@pytest.fixture
+def pos_cashier(clinic):
+    http, db, _start, _vet = clinic
+    cashier = Usuario(id=5, nombre="Caja POS", correo="pos@example.com", tipo=TipoUsuario.CAJERO, contrasena="hash")
+    db.add(cashier)
+    db.flush()
+    db.add(Cajero(usuario_id=5))
+    db.flush()
+    db.add(Caja(cajero_id=5, fondo_inicial=0, estado_caja="abierta"))
+    db.commit()
+    app.dependency_overrides[get_current_active_user] = lambda: cashier
+    return clinic
+
+
+def test_pos_guest_name_and_dni_survive_reprint_and_retry(clinic, pos_cashier):
+    from pypdf import PdfReader
+    from app.schemas.cashier import BoletaRead
+    from app.services.document_service import receipt_pdf
+
+    http, db, _start, _vet = clinic
+    app.dependency_overrides[get_current_active_user] = lambda: db.get(Usuario, 4)
+    item = product(http, db)
+    app.dependency_overrides[get_current_active_user] = lambda: db.get(Usuario, 5)
+    payload = {
+        "cliente_nombre": "  Rosa Quispe  ", "cliente_dni": "01234567",
+        "medio_pago": "efectivo", "efectivo_recibido": 50,
+        "clave_idempotencia": "pos-guest-name-001",
+        "items": [{"producto_id": item["id"], "cantidad": 1}],
+    }
+    response = http.post("/api/ventas", json=payload)
+    assert response.status_code == 201, response.text
+    sale = response.json()
+    assert sale["cliente_nombre"] == "Rosa Quispe"
+    assert sale["cliente_dni"] == "01234567"
+    assert Decimal(sale["total"]) == Decimal("42.90")
+    assert Decimal(sale["vuelto"]) == Decimal("7.10")
+    retry = http.post("/api/ventas", json=payload)
+    assert retry.status_code == 201 and retry.json()["orden_id"] == sale["orden_id"]
+    assert http.post("/api/ventas", json={**payload, "cliente_nombre": "Otra persona"}).status_code == 409
+    reprint = http.get(f"/caja/ventas/{sale['orden_id']}/boleta")
+    assert reprint.status_code == 200, reprint.text
+    assert reprint.json()["cliente_nombre"] == "Rosa Quispe"
+    assert reprint.json()["cliente_dni"] == "01234567"
+    document = PdfReader(BytesIO(receipt_pdf(BoletaRead(**sale))))
+    text = " ".join(page.extract_text() for page in document.pages)
+    assert "Rosa Quispe" in text and "01234567" in text
+    app.dependency_overrides[get_current_active_user] = lambda: db.get(Usuario, 4)
+    listing = http.get("/api/admin/ventas").json()
+    assert listing["ventas"][0]["cliente_nombre"] == "Rosa Quispe"
+
+
+def test_pos_registered_client_returns_last_dni_and_preserves_sale_name(clinic, pos_cashier):
+    http, db, _start, _vet = clinic
+    payload = {
+        "cliente_id": 1, "cliente_nombre": "María Pérez", "cliente_dni": "12345678",
+        "medio_pago": "yape", "items": [{"servicio_id": 1, "cantidad": 1}],
+    }
+    response = http.post("/api/ventas", json=payload)
+    assert response.status_code == 201, response.text
+    clients = http.get("/caja/clientes", params={"q": "María"})
+    assert clients.status_code == 200, clients.text
+    assert clients.json()[0]["dni"] == "12345678"
+    db.get(Usuario, 1).nombre = "Nombre actualizado"
+    db.commit()
+    reprint = http.get(f"/caja/ventas/{response.json()['orden_id']}/boleta")
+    assert reprint.json()["cliente_nombre"] == "María Pérez"
+
+
+@pytest.mark.parametrize("changes", [{"cliente_nombre": "   "}, {"cliente_nombre": "a" * 151}, {"cliente_dni": "123"}, {"cliente_dni": "1234567a"}])
+def test_pos_rejects_invalid_customer_details(clinic, changes):
+    http, _db, _start, _vet = clinic
+    response = http.post("/api/ventas", json={
+        "cliente_nombre": "Rosa Quispe", "cliente_dni": "01234567",
+        "medio_pago": "yape", "items": [{"servicio_id": 1, "cantidad": 1}], **changes,
+    })
+    assert response.status_code == 422

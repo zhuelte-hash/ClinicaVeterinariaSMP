@@ -22,4 +22,8 @@ def make_pdf(title, lines, table=None):
 
 
 def receipt_pdf(receipt):
-    return make_pdf(f"Comprobante {receipt.serie_correlativo}", [f"Orden: {receipt.codigo_orden}", f"Cliente: {receipt.cliente_nombre or 'Público general'}", f"Fecha: {receipt.fecha_emision}", f"Estado: {receipt.estado}", f"Total: S/ {receipt.total:.2f}", "Comprobante interno de venta"], [["Detalle", "Cantidad", "Precio", "Importe"]] + [[row.nombre, row.cantidad, row.precio_unitario, row.subtotal] for row in receipt.detalles])
+    lines = [f"Orden: {receipt.codigo_orden}", f"Cliente: {receipt.cliente_nombre or 'Público general'}"]
+    if receipt.cliente_dni:
+        lines.append(f"DNI: {receipt.cliente_dni}")
+    lines.extend([f"Fecha: {receipt.fecha_emision}", f"Estado: {receipt.estado}", f"Total: S/ {receipt.total:.2f}", "Comprobante interno de venta"])
+    return make_pdf(f"Comprobante {receipt.serie_correlativo}", lines, [["Detalle", "Cantidad", "Precio", "Importe"]] + [[row.nombre, row.cantidad, row.precio_unitario, row.subtotal] for row in receipt.detalles])

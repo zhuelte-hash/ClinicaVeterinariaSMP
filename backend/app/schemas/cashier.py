@@ -95,6 +95,7 @@ class ClienteCajaRead(BaseModel):
     nombre: str
     correo: str
     telefono: str | None
+    dni: str | None = None
 
 
 class VentaItemCreate(BaseModel):
@@ -116,6 +117,7 @@ class PagoCreate(BaseModel):
 
 class VentaCreate(BaseModel):
     cliente_id: int | None = None
+    cliente_nombre: str | None = Field(default=None, min_length=1, max_length=150)
     cliente_dni: str | None = Field(default=None, pattern=r"^[0-9]{8}$")
     medio_pago: Literal["efectivo", "yape", "plin", "tarjeta", "transferencia"]
     items: list[VentaItemCreate] = Field(min_length=1, max_length=50)
@@ -128,6 +130,10 @@ class VentaCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_payments(self):
+        if self.cliente_nombre is not None:
+            self.cliente_nombre = self.cliente_nombre.strip()
+            if not self.cliente_nombre:
+                raise ValueError("Ingresa el nombre del cliente")
         if self.pagos:
             if len({payment.medio for payment in self.pagos}) != len(self.pagos):
                 raise ValueError("No repitas un medio de pago")
