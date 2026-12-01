@@ -1,4 +1,263 @@
-# Revisión de historias parciales y pendientes — E35
+# Revisión de historias parciales y pendientes — E36
+
+## E36 — Cierre manual de HU-108 — 30/11/2026
+
+HU-108 pasa a **Completada para el recorrido local de prueba del usuario**.
+Tras solicitar reabrir el mismo enlace, el usuario aportó la captura con
+«Gracias. Tu respuesta ya fue registrada.» y sin formulario ni botón para
+enviar otra valoración. Complementa la respuesta persistida de la encuesta `#9`
+y el aviso `#59` en `gestionado_manual`, confirmados por consulta de solo lectura.
+El rechazo HTTP 409 de una segunda respuesta tiene además cobertura integrada
+aprobada en esta sesión con datos aislados; no se envió una segunda respuesta
+contra la base operativa. El recorrido local requirió retirar el punto final
+del enlace. No se acredita acceso desde otro dispositivo ni recepción independiente;
+la captura de WhatsApp de la encuesta mostraba el mensaje preparado para envío,
+no una burbuja ya enviada. La gestión manual es la declarada por el operador.
+
+**Estado actualizado: 106 completadas, 9 parciales y 0 pendientes (115 historias).**
+Las cuatro historias trabajadas (HU-100, HU-101, HU-107, HU-108) tienen cierre
+registrado en sus alcances de prueba descritos. Del grupo de nueve del usuario:
+**9 completadas y 0 por completar**. Las nueve parciales restantes corresponden
+al grupo de su compañera: HU-032, HU-036, HU-039, HU-097, HU-098, HU-099,
+HU-104, HU-105 y HU-106. El Word aún requiere incorporar estos cierres E36.
+Los conteos y estados siguientes son históricos.
+
+## E36 — Respuesta manual de encuesta HU-108 — 30/11/2026
+
+El usuario confirmó que registró la encuesta. Una consulta de solo lectura
+confirmó encuesta `#9`, atención `#9`, respondida, valoración 3 y comentario
+«buena»; el aviso `#59` quedó `gestionado_manual`. La captura previa muestra
+el formulario accesible después de corregir el enlace: la encuesta estaba vigente
+y el token correcto respondía HTTP 200, mientras que añadir el punto final del
+mensaje daba HTTP 404. Falta comprobar manualmente la reapertura del mismo enlace
+y que no se ofrezca una segunda respuesta. HU-108 conserva su estado parcial.
+
+## E36 — Cierre manual de HU-107 — 30/11/2026
+
+HU-107 pasa a **Completada para el recorrido manual de prueba en chat propio
+y acceso local del propietario**. Las capturas documentadas abajo muestran el
+resultado ficticio de Chasca en la cuenta del propietario y el aviso enviado
+por WhatsApp con el enlace local. La captura final muestra «Gestión manual
+registrada» y «Laboratorio disponible · #67» como `gestionado_manual`, estado
+confirmado por consulta posterior de solo lectura. Atención `#11`, paciente `#6`.
+El alcance probado es esta computadora y el chat propio, sin acreditar acceso
+desde otro dispositivo ni recepción por un destinatario independiente.
+
+**Estado actualizado: 105 completadas, 10 parciales y 0 pendientes.**
+Del grupo del usuario: **8 completadas** (HU-050, HU-056, HU-066, HU-067,
+HU-100, HU-101, HU-103, HU-107) y **1 por completar** (HU-108).
+El Word aún requiere incorporar estos cierres. Los conteos siguientes son históricos.
+
+## E36 — Visualización manual del resultado de Chasca — HU-107
+
+La captura posterior a la corrección muestra `/mis-mascotas` en la sesión del
+propietario usada por el usuario, con «Resultados de laboratorio de chasca»,
+«Vacunacion · Atención #11» y el texto «PRUEBA HU-107 — SIN VALIDEZ CLÍNICA».
+Queda acreditada la visualización manual del resultado de prueba en el portal.
+Una captura posterior muestra el mensaje de resultados de Chasca enviado a las
+6:55 p. m. en el chat propio identificado como «Tú», con el enlace
+`http://localhost:4200/mis-mascotas`. Se acredita el envío humano al chat propio
+y la consulta del resultado en esta computadora, no acceso desde otro dispositivo
+ni recepción por un destinatario independiente. Falta confirmar la gestión manual
+del aviso `#67`. HU-107 sigue parcial.
+
+## E36 — Corrección del portal del propietario para HU-107 — 30/11/2026
+
+La prueba manual detectó que `/mis-mascotas` solo mostraba la ficha y el carnet:
+faltaba la presentación de resultados aunque existía el historial autorizado en
+la API. Se añadió una sección de laboratorio por mascota con resultados escritos,
+resultados e interpretaciones de órdenes y descarga de adjuntos de laboratorio.
+Usa el historial restringido al propietario y permite actualizar o reintentar.
+
+Verificación: compilación Angular correcta; 3 pruebas backend de laboratorio
+aprobadas y 2 recorridos Edge integrados aprobados (1440×1000 y 390×844).
+Los recorridos comprueban visualización del texto con la cuenta del dueño,
+actualización y ausencia del resultado para otro propietario, sin errores JS
+ni desbordamiento. Usan API/JWT reales y SQLite aislada; no son una nueva
+aceptación manual ni prueba de envío WhatsApp. HU-107 sigue parcial hasta
+completar el recorrido del usuario con el aviso `#67` y Chasca.
+
+## E36 — Cierre manual de HU-101 — 30/11/2026
+
+HU-101 pasa a **Completada para el recorrido manual de prueba en chat propio
+de la orden probada**. Las capturas documentadas abajo acreditan el texto de
+confirmación, el envío de `aviso-29.pdf` y su apertura desde WhatsApp.
+La última captura muestra «Pago y boleta · #29» en `gestionado_manual`;
+una consulta posterior de solo lectura confirmó ese mismo estado.
+No se acredita recepción por destinatario independiente ni un nuevo recorrido
+manual de venta directa y pedido web; esos escenarios conservan cobertura técnica.
+
+**Estado actualizado: 104 completadas, 11 parciales y 0 pendientes.**
+Del grupo del usuario: **7 completadas** (HU-050, HU-056, HU-066, HU-067,
+HU-100, HU-101, HU-103) y **2 por completar** (HU-107, HU-108).
+El Word aún requiere incorporar estos cierres. Los conteos siguientes son históricos.
+
+## E36 — Avance manual de HU-101 — 30/11/2026
+
+Las capturas muestran el aviso `#29` preparado para Berlin con la orden
+`OC-445F587F99E1`, la descarga local de `aviso-29.pdf` y después ese archivo
+abierto desde el visor de WhatsApp Web, identificado como «Tú», a las 6:35 p. m.
+El PDF es legible y muestra el comprobante interno `B001-00000011`, cliente
+Berlin, estado PAGADA, total S/ 50.00 y una consulta veterinaria.
+Esto acredita envío y apertura del archivo en el chat propio de prueba.
+Una captura adicional del chat propio muestra también el mensaje de confirmación
+enviado a las 6:34 p. m., con la orden `OC-445F587F99E1`, seguido del PDF
+`aviso-29.pdf` a las 6:35 p. m. Falta confirmar el registro de gestión manual
+del aviso `#29`. HU-101 conserva su estado parcial; no cambian los conteos.
+
+## E36 — Cierre manual de HU-100 — 30/11/2026
+
+HU-100 pasa a **Completada para el recorrido manual de prueba en chat propio**.
+Tras el envío documentado abajo, la nueva captura muestra «Gestión manual
+registrada». La consulta posterior de solo lectura confirmó el aviso `#66`
+en estado `gestionado_manual`. La orden de prueba fue `OC-4A551D843EDC`,
+por S/ 45.00, pendiente y sin pago/comprobante en la comprobación previa.
+El cierre acredita el envío por botones al chat propio y su gestión en el sistema;
+no una recepción por destinatario independiente ni un transporte automático.
+La invalidación por pago conserva la evidencia automatizada, sin nueva prueba manual.
+
+**Estado actualizado: 103 completadas, 12 parciales y 0 pendientes.**
+Del grupo del usuario: **6 completadas** (HU-050, HU-056, HU-066, HU-067,
+HU-100, HU-103) y **3 por completar** (HU-101, HU-107, HU-108).
+El Word todavía requiere incorporar los cierres E36. Los conteos siguientes
+son históricos.
+
+## E36 — Avance manual de HU-100 — 30/11/2026
+
+La captura del usuario muestra el aviso `#66` preparado para benito, con la
+orden `OC-4A551D843EDC` y el importe S/ 45.00. Una consulta previa de solo
+lectura confirmó la orden `#7` pendiente, sin pago ni comprobante y con 4,8
+horas de antigüedad, dentro de la ventana de 2 a menos de 48 horas.
+
+La captura posterior muestra ese mismo mensaje enviado a las 6:28 p. m. en
+WhatsApp Web al chat propio identificado como «Tú». Acredita el envío humano
+al chat propio de prueba; no acredita recepción por un destinatario independiente.
+Falta confirmar el registro de gestión manual del aviso `#66` en la aplicación.
+No se registra aún un cierre de HU-100 ni se modifican los conteos consolidados.
+La invalidación del aviso al registrar un pago tiene cobertura automatizada
+aprobada en esta sesión; no se presenta como un nuevo recorrido manual.
+
+## E36 — Cierre manual de HU-056 y HU-103, vacunación de Chasca — 30/11/2026
+
+HU-056 y HU-103 pasan a **Completadas para el recorrido manual de prueba en
+chat propio**, aceptado por el usuario tras las comprobaciones siguientes:
+
+- Desde Nueva atención: registro clínico `#10`, vacuna `#1` y aviso `#61`.
+- Con reserva previa: cita `#40`, registro clínico `#11`, vacuna `#2` y aviso `#63`.
+- Las capturas muestran ambos mensajes en el chat propio de WhatsApp con Benito,
+  Chasca y próxima fecha `02/12/2026`; los avisos `#61` y `#63` quedaron en
+  `gestionado_manual`.
+- La preparación repetida mostró **0 nuevos** y la bandeja de próximas vacunas
+  pendientes quedó vacía, sin duplicar los recordatorios gestionados.
+- Al cambiar la próxima fecha de la vacuna `#2` a `01/12/2026` se generó el aviso
+  pendiente `#64`. Al cambiarla a `03/12/2026`, ese aviso quedó `cancelado` con
+  motivo de cambio de fecha. El nuevo aviso `#65` se preparó con `2026-12-03`.
+  Su preparación no se registra como envío ni como gestión manual.
+
+Evidencia: capturas aportadas por el usuario en esta conversación y aceptación
+expresa de la prueba. El alcance acreditado es el envío humano por botones a un
+chat propio de prueba. Verificación técnica: **68 pruebas aprobadas** del flujo
+de vacunación, edición de próxima fecha y avisos; compilación del frontend correcta.
+
+**Estado actualizado: 102 completadas, 13 parciales y 0 pendientes.**
+Del grupo del usuario: **5 completadas** (HU-050, HU-056, HU-066, HU-067, HU-103)
+y **4 por completar** (HU-100, HU-101, HU-107, HU-108).
+Este cierre queda registrado en este archivo; el informe Word aún requiere
+incorporar los cierres E36. Los conteos de las secciones siguientes son históricos.
+
+## E36 — Cierre manual de HU-050, receta de chasca — 30/11/2026
+
+HU-050 pasa a **Completada para el recorrido manual de prueba en chat propio**.
+Las capturas aportadas por el usuario muestran la receta del registro clínico
+`#9` de chasca, el aviso de receta y orden `#49` y la orden
+`OC-EEB8C0BFF185`. Se descargó `aviso-49.pdf`, se envió junto al mensaje
+preparado en el chat propio de WhatsApp y se abrió el PDF desde ese chat.
+El documento abierto conserva el paciente, el código de orden y el producto
+ficticio «HU-050 — NO ADMINISTRAR». La captura final de la aplicación muestra
+«Gestión manual registrada» en el contexto de la atención `#9`.
+
+La evidencia acredita envío y apertura en chat propio, no recepción por un
+destinatario independiente ni transporte automático. No se consultó la base de
+datos en esta sesión para comprobar unicidad de la orden; esa comprobación no
+se presenta como nueva evidencia. La verificación técnica ejecutada fue
+`tests/test_priority_partial_progress.py -k "prescription or private_pdf"`:
+**8 aprobadas, 19 deseleccionadas, 0 fallos**.
+
+**Estado actualizado: 100 completadas, 15 parciales y 0 pendientes.**
+Del grupo del usuario: **3 completadas** (HU-050, HU-066, HU-067) y
+**6 por completar** (HU-056, HU-100, HU-101, HU-103, HU-107, HU-108).
+El informe Word aún requiere incorporar los cierres E36. Los conteos de las
+secciones siguientes son antecedentes históricos.
+
+## E36 — Aceptación de HU-067 y avance individual — 28/11/2026
+
+HU-067 pasa a **Completada** para el recorrido manual de prueba aceptado por el
+usuario. Tras la carga, visualización y validación en Caja documentadas abajo,
+el usuario envió una imagen de prueba en su chat propio de WhatsApp, con la
+leyenda de la orden y S/ 50.00. La captura muestra el envío y la leyenda; después
+de las instrucciones para descargar y abrir el archivo respondió «LISTO».
+La imagen enviada es una captura del chat, sin valor bancario. El transporte se
+probó después de validar el pago, como comprobación complementaria por etapas;
+no se acredita un nuevo recorrido de recepción antes de carga ni un destinatario
+independiente. La consulta ya documentada confirmó un abono y una venta asociados.
+
+**Estado consolidado: 99 completadas, 16 parciales y 0 pendientes.** El informe
+Word aún requiere incorporar los cierres E36.
+
+De las nueve historias asignadas al usuario: **2 completadas** (HU-066, HU-067)
+y **7 por completar** (HU-050, HU-056, HU-100, HU-101, HU-103, HU-107, HU-108).
+El usuario solicita continuar únicamente con este grupo. El grupo de su compañera
+es HU-032, HU-036, HU-039, HU-097, HU-098, HU-099, HU-104, HU-105 y HU-106.
+HU-018 se cerró antes de esta distribución y no forma parte de sus nueve.
+
+## E36 — Avance de HU-067 — 28/11/2026
+
+El usuario cargó una imagen como comprobante de la orden `OC-445F587F99E1`
+desde Caja, con canal WhatsApp y medio Yape. Las capturas muestran el saldo
+S/ 50.00 antes de validar y S/ 0.00 después, el pago validado y la descarga de
+boleta disponible. El usuario confirmó: «si vi la imagen que subi».
+La consulta posterior a la base de datos confirmó orden pagada, un único abono
+validado de S/ 50.00 con comprobante y una única venta asociada (id 11).
+El registro quedó sin código de operación. No se volvió a ejecutar la validación
+para probar idempotencia; se conserva la cobertura técnica histórica.
+Falta confirmar que la imagen se envió y recibió por WhatsApp antes de cargarla
+en Caja. HU-067 conserva su estado Parcial hasta acreditar ese paso del recorrido.
+
+## E36 — Prueba de HU-066 — 28/11/2026
+
+**Estado actual: 98 completadas, 17 parciales y 0 pendientes (115 historias).**
+
+HU-066 pasa de **Parcial** a **Completada** en el alcance manual por botones.
+Se creó el cliente de prueba Berlin y la orden `OC-445F587F99E1`, por una
+consulta veterinaria de S/ 50.00. El usuario abrió desde el detalle la bandeja
+filtrada de la orden y el aviso de orden de pago #28. Su captura posterior
+muestra en WhatsApp Web el mensaje enviado en el chat propio de Berlin (Tú),
+con el código correcto, S/ 50.00 y la instrucción de adjuntar el comprobante.
+La evidencia corresponde a un envío al chat propio de prueba, no a un
+destinatario independiente ni a un despacho automático.
+
+Después del envío se consultó la base de datos: estado pendiente, abonado
+S/ 0.00, saldo S/ 50.00, cero abonos y ninguna venta asociada. La orden solo
+contiene un servicio, sin productos sobre los que descontar stock. La cobertura
+técnica de stock de las revisiones anteriores se conserva como antecedente.
+HU-067 permanece parcial: aún falta probar la recepción y validación del
+comprobante. El informe Word aún requiere incorporar estos cierres E36.
+
+## E36 — Aceptación de HU-018 — 28/11/2026
+
+**Estado tras este cierre: 97 completadas, 18 parciales y 0 pendientes (115 historias).**
+
+HU-018 pasa de **Parcial** a **Completada** por aceptación explícita del usuario:
+«ya esta completa esa historia sobre la fachada». La captura compartida en la
+conversación muestra la galería pública con el contador de diez fotografías,
+la fachada de la clínica, el equipo y una mascota, con sus botones de ampliación.
+Esta aceptación complementa las verificaciones técnicas históricas de la galería.
+No se registra una nueva prueba del visor ni de las imágenes fuera de la captura.
+
+Las 18 historias restantes corresponden a WhatsApp y conservan su aceptación
+pendiente según `PRUEBAS_WHATSAPP_BOTONES.md`. Los conteos y referencias a HU-018
+pendiente en las secciones siguientes son antecedentes históricos. Este cierre
+se registra aquí; el informe Word aún requiere incorporar esta aceptación.
 
 ## Revisión del sistema — 26/11/2026
 

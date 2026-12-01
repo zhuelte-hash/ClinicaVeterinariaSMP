@@ -61,7 +61,7 @@ export class VeterinarianPetHistoryComponent {
   readonly preventiveRows = computed(() => this.history().flatMap(record => [
     ...record.aplicaciones_preventivas.map(item => ({ ...item, key: `application-${item.id}`, source: record.servicio_nombre })),
     ...([{ field: record.vacunas, type: 'vacuna' }, { field: record.desparasitaciones, type: 'desparasitacion' }] as const)
-      .filter(item => !!item.field).map(item => ({ key: `legacy-${record.id}-${item.type}`, tipo: item.type, producto: item.field, lote: null, fecha_vencimiento: null, fecha_aplicacion: record.fecha_inicio, proxima_fecha: record.proxima_fecha_control, observaciones: 'Anotación de la ficha clínica', source: record.servicio_nombre })),
+      .filter(item => !!item.field && !record.aplicaciones_preventivas.some(application => application.tipo === item.type)).map(item => ({ key: `legacy-${record.id}-${item.type}`, tipo: item.type, producto: item.field, lote: null, fecha_vencimiento: null, fecha_aplicacion: record.fecha_inicio, proxima_fecha: record.proxima_fecha_control, observaciones: 'Anotación de la ficha clínica', source: record.servicio_nombre })),
   ]));
   readonly labRows = computed(() => this.history().flatMap(record => [
     ...record.ordenes_examen.filter(exam => !/radiograf|rayos|ecograf|imagen/i.test(exam.tipo)).map(exam => ({ key: `exam-${exam.id}`, fecha: exam.fecha_solicitud, tipo: exam.tipo, estado: exam.estado.replaceAll('_', ' '), resultado: exam.resultado, interpretacion: exam.interpretacion })),

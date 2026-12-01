@@ -41,8 +41,35 @@
             @if (expandedRecord() === record.id) {
               <tr><td colspan="7"><div class="vet-detail"><h3 class="mb-4 font-bold">Detalle clínico de {{ record.mascota.nombre }}</h3><dl class="vet-detail-grid">@for (field of detailFields; track field.key) { <div><dt>{{ field.label }}</dt><dd>{{ record[field.key] || 'Sin registrar' }}</dd></div> }<div><dt>Signos vitales</dt><dd>{{ record.peso || '—' }} kg · {{ record.temperatura || '—' }} °C</dd></div><div><dt>Próximo control</dt><dd>{{ record.proxima_fecha_control ? dateLabel(record.proxima_fecha_control) : 'No programado' }}</dd></div><div><dt>Profesional</dt><dd>{{ record.veterinario_nombre || 'Sin registrar' }}</dd></div></dl>
                 <app-manual-communications-link tipo="atencion" [referencia]="record.id" label="WhatsApp de receta, vacunas y resultados" />
+                @if (canRegisterVaccine(record)) {
+                  <div class="mt-4"><p class="vet-muted mb-3">La vacuna está anotada en la ficha, pero falta su aplicación preventiva para los recordatorios. Se conservarán la fecha de atención y el próximo control.</p><button type="button" class="vet-btn vet-btn-primary" [disabled]="savingId() !== null" (click)="registerRecordVaccine(record)">{{ savingId() === record.id ? 'Registrando…' : 'Registrar vacuna de esta ficha' }}</button></div>
+                }
                 @if (record.ordenes_examen.length) { <h4 class="mb-3 mt-6 font-bold">Órdenes y resultados</h4><div class="vet-table-scroll"><table class="vet-data-table"><thead><tr><th scope="col">Examen</th><th scope="col">Prioridad</th><th scope="col">Estado</th><th scope="col">Resultado</th><th scope="col">Interpretación</th></tr></thead><tbody>@for (exam of record.ordenes_examen; track exam.id) { <tr><td>{{ exam.tipo }}</td><td>{{ exam.prioridad }}</td><td>{{ exam.estado.replaceAll('_', ' ') }}</td><td>{{ exam.resultado || 'Pendiente' }}</td><td>{{ exam.interpretacion || 'Sin registrar' }}</td></tr> }</tbody></table></div> }
-                @if (record.aplicaciones_preventivas.length) { <h4 class="mb-3 mt-6 font-bold">Aplicaciones preventivas</h4><div class="vet-table-scroll"><table class="vet-data-table"><thead><tr><th scope="col">Aplicación</th><th scope="col">Producto</th><th scope="col">Lote</th><th scope="col">Fecha</th><th scope="col">Próximo control</th></tr></thead><tbody>@for (preventive of record.aplicaciones_preventivas; track preventive.id) { <tr><td>{{ preventive.tipo === 'vacuna' ? 'Vacuna' : 'Desparasitación' }}</td><td>{{ preventive.producto }}</td><td>{{ preventive.lote || 'Sin registrar' }}</td><td>{{ dateLabel(preventive.fecha_aplicacion) }}</td><td>{{ preventive.proxima_fecha ? dateLabel(preventive.proxima_fecha) : 'No programado' }}</td></tr> }</tbody></table></div> }
+                @if (record.aplicaciones_preventivas.length) {
+                  <h4 class="mb-3 mt-6 font-bold">Aplicaciones preventivas</h4>
+                  <div class="vet-table-scroll"><table class="vet-data-table">
+                    <thead><tr><th scope="col">Aplicación</th><th scope="col">Producto</th><th scope="col">Lote</th><th scope="col">Fecha</th><th scope="col">Próximo control</th><th scope="col">Acciones</th></tr></thead>
+                    <tbody>@for (preventive of record.aplicaciones_preventivas; track preventive.id) {
+                      <tr><td>{{ preventive.tipo === 'vacuna' ? 'Vacuna' : 'Desparasitación' }}</td><td>{{ preventive.producto }}</td><td>{{ preventive.lote || 'Sin registrar' }}</td><td>{{ dateLabel(preventive.fecha_aplicacion) }}</td>
+                        <td>
+                          @if (editingPreventiveId() === preventive.id) {
+                            <label class="vet-filter">Próxima fecha<input type="date" [min]="today > preventive.fecha_aplicacion ? today : preventive.fecha_aplicacion" [value]="preventiveNextDate()" (input)="preventiveNextDate.set($any($event.target).value)" [disabled]="preventiveSaving()"></label>
+                            <p class="vet-muted mt-2">Deja vacío para quitar la programación. Cambiar la fecha cancela los avisos pendientes anteriores.</p>
+                            @if (preventiveError()) { <p class="mt-2 text-rose-700" role="alert">{{ preventiveError() }}</p> }
+                          } @else { {{ preventive.proxima_fecha ? dateLabel(preventive.proxima_fecha) : 'No programado' }} }
+                        </td>
+                        <td><div class="vet-row-actions">
+                          @if (editingPreventiveId() === preventive.id) {
+                            <button type="button" class="vet-btn vet-btn-primary vet-btn-small" (click)="savePreventiveDate(record, preventive)" [disabled]="preventiveSaving()">{{ preventiveSaving() ? 'Guardando…' : 'Guardar fecha' }}</button>
+                            <button type="button" class="vet-btn vet-btn-secondary vet-btn-small" (click)="editingPreventiveId.set(null)" [disabled]="preventiveSaving()">Cancelar</button>
+                          } @else if (record.estado !== 'cancelada') {
+                            <button type="button" class="vet-btn vet-btn-secondary vet-btn-small" (click)="editPreventive(preventive)" [disabled]="preventiveSaving()">Editar próxima fecha</button>
+                          }
+                        </div></td>
+                      </tr>
+                    }</tbody>
+                  </table></div>
+                }
                 @if (record.receta; as prescription) { <h4 class="mb-3 mt-6 font-bold">Receta</h4><p class="mb-3 vet-muted">{{ prescription.indicaciones_generales || 'Sin indicaciones generales' }}</p><div class="vet-table-scroll"><table class="vet-data-table"><thead><tr><th scope="col">Medicamento</th><th scope="col">Dosis</th><th scope="col">Vía</th><th scope="col">Frecuencia</th><th scope="col">Duración</th><th scope="col">Indicaciones</th></tr></thead><tbody>@for (detail of prescription.detalles; track $index) { <tr><td>{{ detail.medicamento }}</td><td>{{ detail.dosis }} {{ detail.unidad }}</td><td>{{ detail.via }}</td><td>{{ detail.frecuencia }}</td><td>{{ detail.duracion }}</td><td>{{ detail.indicaciones || 'Sin registrar' }}</td></tr> }</tbody></table></div> }
               </div></td></tr>
             }
