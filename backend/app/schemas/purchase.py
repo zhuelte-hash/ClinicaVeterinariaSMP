@@ -30,6 +30,12 @@ class DatosCompra(BaseModel):
         return self
 
 
+class DatosBoletaCompra(DatosCompra):
+    tipoComprobante: Literal["Boleta"] = "Boleta"
+    ruc: Literal[""] = ""
+    razonSocial: Literal[""] = ""
+
+
 class ItemPedido(BaseModel):
     model_config = ConfigDict(extra="forbid")
     producto_id: int = Field(gt=0)
@@ -39,7 +45,7 @@ class ItemPedido(BaseModel):
 class PedidoCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     clave_idempotencia: UUID
-    cliente: DatosCompra
+    cliente: DatosBoletaCompra
     items: list[ItemPedido] = Field(min_length=1, max_length=50)
     metodo_pago: Literal["yape", "plin"]
     numero_operacion: str = Field(min_length=4, max_length=100)

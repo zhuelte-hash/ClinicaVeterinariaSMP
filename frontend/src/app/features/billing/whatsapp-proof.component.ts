@@ -7,7 +7,7 @@ import { apiError } from './billing-api.service';
 
 interface ProofInstructions { whatsapp_url: string; leyenda: string; telefono_remitente: string; instrucciones: string; }
 
-@Component({ selector: 'app-whatsapp-proof', standalone: true, imports: [FormsModule], styleUrl: '../admin/shared/admin-ui.css', template: `
+@Component({ selector: 'app-whatsapp-proof', standalone: true, imports: [FormsModule], styleUrl: '../admin/shared/admin-ui.css', styles: [':host { display: block; min-width: 0; } label, .admin-input { min-width: 0; } .admin-input { max-width: 100%; }'], template: `
   <section class="grid gap-3 rounded-xl border border-teal-200 p-4" aria-labelledby="whatsapp-proof-title">
     <h3 id="whatsapp-proof-title" class="font-bold">Enviar comprobante por WhatsApp</h3>
     <p class="text-sm">Prepara la leyenda para asociar el archivo a esta orden. Debes adjuntar el comprobante en WhatsApp; abrir el enlace no envía el archivo ni confirma el pago.</p>

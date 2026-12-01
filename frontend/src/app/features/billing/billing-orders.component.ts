@@ -11,29 +11,54 @@ import { ManualCommunicationsLinkComponent } from '../messaging/manual-communica
 
 @Component({
   selector: 'app-billing-orders', standalone: true, imports: [FormsModule, RouterLink, DiscountAuthorizationsComponent, WhatsAppProofComponent, ManualCommunicationsLinkComponent],
-  templateUrl: './billing-orders.component.html', styleUrl: '../admin/shared/admin-ui.css',
+  templateUrl: './billing-orders.component.html', styleUrls: ['./billing-orders.component.css', './billing-tables.css'],
 })
 export class BillingOrdersComponent implements OnDestroy {
   readonly auth = inject(AuthService); private readonly api = inject(BillingApiService); private readonly sanitizer = inject(DomSanitizer);
   readonly client = computed(() => this.auth.currentUser()?.tipo === 'cliente');
   readonly receiving = computed(() => this.auth.isCashier() || this.auth.isAdmin());
-  readonly loading = signal(false); readonly busy = signal(false); readonly error = signal(''); readonly message = signal('');
+  readonly loading = signal(true); readonly busy = signal(false); readonly error = signal(''); readonly message = signal('');
+  readonly downloading = signal<string | null>(null);
   readonly orders = signal<BillingOrder[]>([]); readonly selected = signal<BillingOrder | null>(null); readonly sales = signal<StaffSale[]>([]); readonly own = signal<OwnPayments | null>(null);
   readonly catalog = signal<BillingCatalog>({ clientes: [], productos: [], servicios: [] }); readonly attentions = signal<BillingAttention[]>([]);
   readonly lines = signal<OrderLine[]>([]); readonly discount = signal<DiscountAuthorization | null>(null); readonly createOpen = signal(false);
   readonly preview = signal<{ url: string; pdf: boolean; safe: SafeResourceUrl } | null>(null);
   readonly reasonAction = signal<{ kind: 'ordenes' | 'ventas' | 'pagos'; id: number; label: string } | null>(null);
   readonly methods: PaymentMethod[] = ['efectivo', 'yape', 'plin', 'tarjeta', 'transferencia'];
-  filters = { fecha_inicial: '', fecha_final: '', estado: '', sin_comprobante: false }; search = '';
+  filters = { fecha_inicial: '', fecha_final: '', estado: '', sin_comprobante: false };
+  readonly search = signal(''); readonly orderState = signal('');
   clientId = 0; processId = 0; choice = ''; quantity = 1; amount = ''; method: PaymentMethod = 'yape'; channel = 'whatsapp'; operation = ''; file: File | null = null; reason = '';
   private orderKey: { payload: string; key: string } | null = null; private paymentKey: { payload: string; key: string } | null = null;
-  readonly visibleOrders = computed(() => this.orders());
+  readonly visibleOrders = computed(() => this.orders().filter(order => this.matches(order) && (!this.orderState() || order.estado === this.orderState())));
+  readonly paymentSummary = computed(() => {
+    const active = this.orders().filter(order => order.estado === 'pendiente' || order.estado === 'parcial');
+    const data = this.own();
+    return {
+      balance: active.reduce((sum, order) => sum + Number(order.saldo), 0),
+      openOrders: active.length,
+      confirmed: (data?.ventas || []).filter(sale => sale.estado === 'validado_confirmado').reduce((sum, sale) => sum + Number(sale.total), 0),
+      receipts: (data?.ventas || []).filter(sale => !!sale.boleta).length,
+      pendingWeb: (data?.pedidos_web || []).filter(order => order.estado === 'PENDIENTE').length,
+    };
+  });
   readonly estimatedTotal = computed(() => this.lines().reduce((sum, item) => sum + Number(item.precio_unitario) * Number(item.cantidad), 0) - Number(this.discount()?.monto || 0));
-  constructor() { this.auth.refreshPermissions().subscribe({ next: () => this.load(), error: error => this.error.set(apiError(error)) }); }
+  constructor() { this.auth.refreshPermissions().subscribe({ next: () => this.load(), error: error => { this.loading.set(false); this.error.set(apiError(error)); } }); }
   ngOnDestroy(): void { this.closePreview(); }
   money(value: unknown): string { return Number(value || 0).toFixed(2); }
   date(value: string): string { if (!value) return 'Sin fecha'; return new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Lima' }).format(new Date(/Z$|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`)); }
-  matches(order: BillingOrder): boolean { return `${order.codigo} ${order.cliente_nombre}`.toLocaleLowerCase('es').includes(this.search.trim().toLocaleLowerCase('es')); }
+  matches(order: BillingOrder): boolean { return `${order.codigo} ${order.cliente_nombre}`.toLocaleLowerCase('es').includes(this.search().trim().toLocaleLowerCase('es')); }
+  statusLabel(value: string): string {
+    const labels: Record<string, string> = { pendiente: 'Pendiente', parcial: 'Pago parcial', pagada: 'Pagada', validado_confirmado: 'Pago confirmado', validado: 'Validado', aprobado: 'Aprobado', enviado: 'En revisión', pendiente_validacion: 'En revisión', rechazado: 'Rechazado', anulada: 'Anulada', anulado: 'Anulado', vencida: 'Vencida', cancelado: 'Cancelado' };
+    return labels[value.toLowerCase()] || value.replace(/_/g, ' ');
+  }
+  statusTone(value: string): string {
+    const state = value.toLowerCase();
+    if (['pagada', 'validado_confirmado', 'validado', 'aprobado'].includes(state)) return 'success';
+    if (['pendiente', 'parcial', 'enviado', 'pendiente_validacion'].includes(state)) return 'warning';
+    if (['rechazado', 'anulada', 'anulado', 'cancelado'].includes(state)) return 'danger';
+    return 'neutral';
+  }
+  sourceLabel(value: string): string { return ({ web: 'Compra web', orden: 'Orden de cobro', 'tienda / servicio': 'Tienda y servicios' } as Record<string, string>)[value] || value; }
   load(): void {
     if (this.filters.fecha_inicial && this.filters.fecha_final && this.filters.fecha_inicial > this.filters.fecha_final) { this.error.set('La fecha inicial no puede ser posterior a la final.'); return; }
     this.loading.set(true); this.error.set('');
@@ -66,7 +91,7 @@ export class BillingOrdersComponent implements OnDestroy {
   validate(id: number): void { this.run(this.api.validatePayment(id), order => { this.selected.set(order); this.amount = this.money(order.saldo); this.message.set('Pago validado. El saldo y la caja fueron actualizados.'); }); }
   askReason(kind: 'ordenes' | 'ventas' | 'pagos', id: number, label: string): void { this.reason = ''; this.reasonAction.set({ kind, id, label }); }
   confirmReason(): void { const action = this.reasonAction(); if (!action || this.reason.trim().length < 3) return; this.run(this.api.reason(action.kind, action.id, this.reason.trim()), () => { this.reasonAction.set(null); this.message.set('Operación registrada con motivo y responsable.'); if (this.selected()) this.openOrder(this.selected()!.id); }); }
-  download(path: string, filename: string): void { this.api.file(path).subscribe({ next: blob => this.api.download(blob, filename), error: error => this.error.set(apiError(error)) }); }
+  download(path: string, filename: string): void { if (this.downloading()) return; this.downloading.set(path); this.error.set(''); this.api.file(path).pipe(finalize(() => this.downloading.set(null))).subscribe({ next: blob => this.api.download(blob, filename), error: error => this.error.set(apiError(error)) }); }
   showProof(id: number): void { this.api.file(`/operaciones/pagos/${id}/comprobante`).subscribe({ next: blob => { this.closePreview(); const url = URL.createObjectURL(blob); this.preview.set({ url, pdf: blob.type.includes('pdf'), safe: this.sanitizer.bypassSecurityTrustResourceUrl(url) }); }, error: error => this.error.set(apiError(error)) }); }
   closePreview(): void { const item = this.preview(); if (item) URL.revokeObjectURL(item.url); this.preview.set(null); }
   private run<T>(request: Observable<T>, next: (value: T) => void): void { if (this.busy()) return; this.busy.set(true); this.error.set(''); request.pipe(finalize(() => this.busy.set(false))).subscribe({ next: value => { next(value); this.load(); }, error: error => this.error.set(apiError(error)) }); }

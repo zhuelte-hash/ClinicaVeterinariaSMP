@@ -18,7 +18,6 @@ import { CartService } from '../../services/cart.service';
 import { PublicProductsService } from '../../core/services/public-products.service';
 
 type DeliveryOption = 'pickup' | 'delivery';
-type ReceiptOption = 'boleta' | 'factura';
 
 @Component({
   selector: 'app-purchase-checkout',
@@ -38,7 +37,7 @@ export class PurchaseCheckoutComponent {
   constructor() {
     this.catalog.load();
     this.purchases.configuration().subscribe({
-      next: config => { this.config.set(config); this.configLoaded.set(true); },
+      next: config => { this.config.set(config); this.paymentMethod.set(this.paymentMethods.find(method => config.payment[method].enabled) ?? null); this.configLoaded.set(true); },
       error: () => this.fileError.set('No se pudo cargar la configuración de pagos. Recarga la página.'),
     });
   }
@@ -46,9 +45,9 @@ export class PurchaseCheckoutComponent {
 
   readonly items = this.cart.items;
   readonly deliveryType = signal<DeliveryOption>('pickup');
-  readonly receiptType = signal<ReceiptOption>('boleta');
   readonly paymentMethod = signal<MetodoPago | null>(null);
   readonly paymentMethods: MetodoPago[] = ['Yape', 'Plin'];
+  readonly availablePaymentMethods = computed(() => this.paymentMethods.filter(method => this.config().payment[method].enabled));
   readonly config = signal(PURCHASE_CONFIG);
   readonly configLoaded = signal(false);
   readonly sending = signal(false);
@@ -57,6 +56,10 @@ export class PurchaseCheckoutComponent {
   readonly paymentConfig = computed(() => {
     const method = this.paymentMethod();
     return method ? this.config().payment[method] : null;
+  });
+  readonly paymentPhone = computed(() => {
+    const phone = this.paymentConfig()?.phone || '';
+    return /^\d{9}$/.test(phone) ? phone.match(/.{3}/g)!.join(' ') : phone;
   });
   readonly proofFile = signal<File | null>(null);
   readonly proofPreview = signal<string | null>(null);
@@ -79,10 +82,7 @@ export class PurchaseCheckoutComponent {
     delivery: ['pickup' as DeliveryOption, Validators.required],
     address: [''],
     reference: [''],
-    receipt: ['boleta' as ReceiptOption, Validators.required],
     dni: ['', [Validators.required, Validators.pattern(/^\d{8}$/)]],
-    ruc: [''],
-    businessName: [''],
     operationNumber: ['', [Validators.required, Validators.pattern(/^\d{4,}$/)]],
   });
 
@@ -97,30 +97,6 @@ export class PurchaseCheckoutComponent {
       address.setValue('');
     }
     address.updateValueAndValidity();
-  }
-
-  changeReceipt(event: Event): void {
-    const value = (event.target as HTMLInputElement).value as ReceiptOption;
-    this.receiptType.set(value);
-    const dni = this.checkoutForm.controls.dni;
-    const ruc = this.checkoutForm.controls.ruc;
-    const businessName = this.checkoutForm.controls.businessName;
-
-    if (value === 'factura') {
-      dni.clearValidators();
-      dni.setValue('');
-      ruc.setValidators([Validators.required, Validators.pattern(/^\d{11}$/)]);
-      businessName.setValidators([Validators.required, Validators.minLength(3), Validators.pattern(/\S/)]);
-    } else {
-      ruc.clearValidators();
-      businessName.clearValidators();
-      ruc.setValue('');
-      businessName.setValue('');
-      dni.setValidators([Validators.required, Validators.pattern(/^\d{8}$/)]);
-    }
-    dni.updateValueAndValidity();
-    ruc.updateValueAndValidity();
-    businessName.updateValueAndValidity();
   }
 
   selectPayment(method: MetodoPago): void {
@@ -197,10 +173,10 @@ export class PurchaseCheckoutComponent {
       tipoEntrega: values.delivery === 'delivery' ? 'Delivery' : 'Recojo en clínica',
       direccion: values.address.trim(),
       referencia: values.reference.trim(),
-      tipoComprobante: values.receipt === 'factura' ? 'Factura' : 'Boleta',
+      tipoComprobante: 'Boleta',
       dni: values.dni.trim(),
-      ruc: values.ruc.trim(),
-      razonSocial: values.businessName.trim(),
+      ruc: '',
+      razonSocial: '',
     };
     const order = {
       clave_idempotencia: this.requestKey,

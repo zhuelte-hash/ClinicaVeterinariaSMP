@@ -15,7 +15,7 @@ from app.schemas.operations import OrderItem, PendingOrderCreate
 from app.services.cashier_service import CashierService, ProductoNoDisponibleError, StockInsuficienteError, VentaInvalidaError
 from app.services.document_service import make_pdf
 from app.services.messaging_service import MessagingService
-from app.services.operation_utils import branch_id, row_data
+from app.services.operation_utils import branch_id, process_in_branch, row_data, veterinarian_process_access
 from app.services.purchase_service import validate_proof
 from app.services.policy_service import ZONE
 
@@ -79,8 +79,14 @@ class BillingService:
         if self.db.get(Cliente, data.cliente_id) is None or (user.tipo == TipoUsuario.CLIENTE and user.id != data.cliente_id):
             raise HTTPException(422, "Cliente no válido")
         if data.proceso_id:
-            process = self.db.get(ProcesoAtencion, data.proceso_id)
-            if not process or process.mascota.cliente_id != data.cliente_id or (user.tipo == TipoUsuario.VETERINARIO and (not process.proceso_medico or process.proceso_medico.veterinario_id != user.id)):
+            statement = select(ProcesoAtencion).where(
+                ProcesoAtencion.id == data.proceso_id,
+                process_in_branch(self.db),
+            )
+            if user.tipo == TipoUsuario.VETERINARIO:
+                statement = statement.where(veterinarian_process_access(user.id))
+            process = self.db.scalar(statement)
+            if not process or process.mascota.cliente_id != data.cliente_id:
                 raise HTTPException(403, "La atención no está asignada a este profesional y cliente")
             if self.db.scalar(select(OrdenPendiente.id).where(OrdenPendiente.proceso_id == data.proceso_id)) or self.db.scalar(select(OrdenCobro.id).where(OrdenCobro.proceso_atencion_id == data.proceso_id, OrdenCobro.estado_pago == EstadoPago.VALIDADO_CONFIRMADO)):
                 raise HTTPException(409, "Esta atención ya tiene una orden de cobro o una venta pagada")

@@ -9,6 +9,20 @@ def branch_id(db):
     return getattr(db, "info", {}).get("sucursal_id", 1)
 
 
+def veterinarian_process_access(veterinarian_id):
+    from app.models.clinic import ProcesoAtencion
+    from app.models.operations import DerivacionClinica
+    referrals = select(DerivacionClinica.proceso_id).where(
+        DerivacionClinica.receptor_id == veterinarian_id,
+        DerivacionClinica.estado == "aceptada",
+    )
+    return (
+        ProcesoAtencion.cita.has(veterinario_id=veterinarian_id)
+        | ProcesoAtencion.proceso_medico.has(veterinario_id=veterinarian_id)
+        | ProcesoAtencion.id.in_(referrals)
+    )
+
+
 def process_in_branch(db):
     from app.models.clinic import Cita, Mascota, ProcesoAtencion
     from app.models.user import Cliente, Usuario

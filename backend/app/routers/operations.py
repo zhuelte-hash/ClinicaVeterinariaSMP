@@ -21,7 +21,7 @@ from app.services.cashier_service import CashierService
 from app.services.document_service import receipt_pdf
 from app.services.inventory_service import InventoryService
 from app.services.messaging_service import MessagingService
-from app.services.operation_utils import branch_id, row_data
+from app.services.operation_utils import branch_id, process_in_branch, row_data, veterinarian_process_access
 from app.services.policy_service import PolicyService
 from app.services.user_service import UserService
 from app.services.sales_service import SalesService
@@ -314,9 +314,9 @@ def prepare_whatsapp_proof(order_id: int, data: WhatsAppProofWrite, db: Db, user
 @router.get("/operaciones/atenciones")
 def attention_orders(cliente_id: int, db: Db, user: User):
     staff(user, db)
-    statement = select(ProcesoAtencion).join(Mascota).where(Mascota.cliente_id == cliente_id)
+    statement = select(ProcesoAtencion).join(Mascota).where(Mascota.cliente_id == cliente_id, process_in_branch(db))
     if user.tipo == TipoUsuario.VETERINARIO:
-        statement = statement.where(ProcesoAtencion.proceso_medico.has(veterinario_id=user.id))
+        statement = statement.where(veterinarian_process_access(user.id))
     return [{"id": row.id, "mascota": row.mascota.nombre, "servicio": row.cita.servicio.nombre if row.cita else "Ficha inicial",
              "detalles": ([{"servicio_id": row.cita.servicio_id, "cantidad": 1}] if row.cita else []) +
                          ([{"producto_id": item.producto_id, "cantidad": item.cantidad_producto} for item in row.receta.detalles if item.producto_id and item.cantidad_producto] if row.receta else [])}

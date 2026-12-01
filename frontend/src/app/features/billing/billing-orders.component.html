@@ -1,5 +1,45 @@
-<section class="mx-auto max-w-7xl space-y-6">
-  <header class="flex flex-wrap items-center justify-between gap-4"><div><h1 class="text-3xl font-extrabold">{{ client() ? 'Mis pagos y comprobantes' : 'Órdenes de cobro y seguimiento' }}</h1><p class="mt-2 text-slate-600">{{ client() ? 'Revisa pagos de la web, tienda y servicios; descarga tus boletas.' : 'Genera la orden antes del pago, revisa comprobantes y conserva el seguimiento.' }}</p></div><div class="flex flex-wrap gap-3"><button type="button" class="admin-secondary" [disabled]="loading() || busy()" (click)="load()">Actualizar</button>@if (!client() && auth.can('ventas', 'crear')) { <button type="button" class="admin-primary" (click)="createOpen.update(value => !value)">{{ createOpen() ? 'Ocultar formulario' : 'Nueva orden de cobro' }}</button> }</div></header>
+<section class="mx-auto max-w-7xl space-y-6" [class.client-billing]="client()" [class.admin-app]="client()" [attr.aria-busy]="loading()">
+  @if (client()) {
+    <header class="billing-heading">
+      <div>
+        <p class="billing-eyebrow"><span></span> Mi cuenta / Pagos</p>
+        <h1>Mis pagos y comprobantes</h1>
+        <p class="billing-description">Tus compras, servicios y documentos, organizados en un solo lugar.</p>
+      </div>
+      <div class="billing-heading-actions">
+        <a routerLink="/mis-compras" class="billing-button billing-button-outline">Mis compras web <span aria-hidden="true">↗</span></a>
+        <button type="button" class="billing-button billing-button-primary" [disabled]="loading() || busy()" (click)="load()">
+          <svg [class.billing-spinning]="loading()" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 17.9 17"/></svg>
+          {{ loading() ? 'Actualizando…' : 'Actualizar' }}
+        </button>
+      </div>
+    </header>
+
+    <div class="billing-summary" aria-label="Resumen de pagos">
+      <article class="billing-stat billing-stat-balance">
+        <div class="billing-stat-top"><span>Saldo pendiente</span><span class="billing-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18M7 15h3M7 5V3m10 2V3"/></svg></span></div>
+        <strong class="billing-stat-value">{{ own() ? 'S/ ' + money(paymentSummary().balance) : '—' }}</strong>
+        <p>{{ paymentSummary().openOrders }} {{ paymentSummary().openOrders === 1 ? 'orden por completar' : 'órdenes por completar' }}</p>
+      </article>
+      <article class="billing-stat">
+        <div class="billing-stat-top"><span>Compras confirmadas</span><span class="billing-stat-icon billing-stat-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></span></div>
+        <strong class="billing-stat-value">{{ own() ? 'S/ ' + money(paymentSummary().confirmed) : '—' }}</strong>
+        <p>Total en ventas confirmadas</p>
+      </article>
+      <article class="billing-stat">
+        <div class="billing-stat-top"><span>Boletas disponibles</span><span class="billing-stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14l-3-2-4 2-4-2-3 2V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5M9 12h6m-6 4h4"/></svg></span></div>
+        <strong class="billing-stat-value">{{ own() ? paymentSummary().receipts : '—' }}</strong>
+        <p>Documentos para descargar</p>
+      </article>
+      <article class="billing-stat">
+        <div class="billing-stat-top"><span>Pedidos por revisar</span><span class="billing-stat-icon billing-stat-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4v10l-8 4-8-4Z"/><path d="m4 7 8 4 8-4m-8 4v10m-4-16 8 4"/></svg></span></div>
+        <strong class="billing-stat-value">{{ own() ? paymentSummary().pendingWeb : '—' }}</strong>
+        <p>Compras web en revisión</p>
+      </article>
+    </div>
+  } @else {
+    <header class="flex flex-wrap items-center justify-between gap-4"><div><h1 class="text-3xl font-extrabold">Órdenes de cobro y seguimiento</h1><p class="mt-2 text-slate-600">Genera la orden antes del pago, revisa comprobantes y conserva el seguimiento.</p></div><div class="flex flex-wrap gap-3"><button type="button" class="admin-secondary" [disabled]="loading() || busy()" (click)="load()">Actualizar</button>@if (auth.can('ventas', 'crear')) { <button type="button" class="admin-primary" (click)="createOpen.update(value => !value)">{{ createOpen() ? 'Ocultar formulario' : 'Nueva orden de cobro' }}</button> }</div></header>
+  }
   @if (error()) { <p role="alert" class="rounded-xl bg-rose-50 p-4 text-rose-700">{{ error() }}</p> } @if (message()) { <p role="status" class="rounded-xl bg-emerald-50 p-4 text-emerald-800">{{ message() }}</p> }
   @if (!client()) {
     <app-manual-communications-link label="WhatsApp de órdenes y pagos" />
@@ -14,14 +54,80 @@
       <p class="text-lg font-bold">Total referencial: S/ {{ money(estimatedTotal()) }}</p><p class="text-xs text-slate-500">El servidor confirma el importe y conserva la tarifa de la orden. Las existencias se descuentan al completar el pago.</p><button type="button" class="admin-primary" [disabled]="busy() || !clientId || !lines().length || estimatedTotal() <= 0" (click)="create()">Crear orden pendiente</button>
     </section>
   }
-  @if (loading()) { <p role="status">Cargando operaciones…</p> }
-  <section class="admin-card overflow-x-auto"><div class="p-5"><h2 class="text-xl font-bold">Órdenes de cobro</h2><label class="mt-3 block text-sm">Buscar código o cliente<input class="admin-input mt-1 max-w-md" [(ngModel)]="search"></label></div><table class="admin-table"><thead><tr><th>Código y fecha</th><th>Cliente</th><th>Estado</th><th>Total</th><th>Abonado</th><th>Saldo</th><th>Seguimiento</th></tr></thead><tbody>@for (order of visibleOrders(); track order.id) { @if (matches(order)) { <tr><td><b>{{ order.codigo }}</b><small class="block">{{ date(order.fecha) }}</small></td><td>{{ order.cliente_nombre }}</td><td>{{ order.estado }}</td><td>S/ {{ money(order.total) }}</td><td>S/ {{ money(order.abonado) }}</td><td>S/ {{ money(order.saldo) }}</td><td><button type="button" class="font-bold text-teal-700" (click)="openOrder(order.id)">Ver detalle y pagos</button>@if (order.sin_comprobante && order.estado !== 'pagada' && order.estado !== 'anulada') { <small class="block text-amber-800">Sin comprobante vigente</small> }</td></tr> } } @empty { <tr><td colspan="7">No hay órdenes para estos filtros.</td></tr> }</tbody></table></section>
+  @if (loading()) { <p role="status" class="billing-loading">Cargando operaciones…</p> }
+
+  @if (own(); as data) {
+    <section class="admin-card billing-section" aria-labelledby="receipts-title">
+      <div class="billing-section-header">
+        <div class="billing-section-title"><span class="billing-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6m-6 4h6m-6 4h3"/></svg></span><div><h2 id="receipts-title">Mis boletas</h2><p>Comprobantes de tienda, servicios y compras web.</p></div></div>
+        <span class="billing-count">{{ data.ventas.length }} {{ data.ventas.length === 1 ? 'venta' : 'ventas' }}</span>
+      </div>
+      <div class="billing-table-wrap">
+        <table class="admin-table billing-table" [class.billing-no-rows]="data.ventas.length === 0" aria-labelledby="receipts-title">
+          <thead><tr><th scope="col">Venta y fecha</th><th scope="col">Origen</th><th scope="col">Importe</th><th scope="col">Estado del pago</th><th scope="col">Documento</th></tr></thead>
+          <tbody>
+            @for (sale of data.ventas; track sale.id) {
+              <tr>
+                <td data-label="Venta y fecha" class="billing-code"><strong>{{ sale.codigo }}</strong><small>{{ date(sale.fecha) }}</small></td>
+                <td data-label="Origen"><span class="billing-origin">{{ sourceLabel(sale.origen) }}</span></td>
+                <td data-label="Importe" class="billing-amount">S/ {{ money(sale.total) }}</td>
+                <td data-label="Estado del pago"><span class="billing-status" [attr.data-tone]="statusTone(sale.estado)">{{ statusLabel(sale.estado) }}</span></td>
+                <td data-label="Documento" class="billing-row-action">
+                  @if (sale.boleta; as receipt) {
+                    <button type="button" class="billing-download" [disabled]="downloading() !== null" (click)="download(receipt, sale.codigo + '.pdf')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/></svg>{{ downloading() === receipt ? 'Descargando…' : 'Descargar boleta' }}</button>
+                  } @else { <span class="billing-muted">No disponible</span> }
+                </td>
+              </tr>
+            } @empty {
+              <tr class="billing-empty-row"><td colspan="5"><div class="billing-empty"><span class="billing-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6m-6 4h6"/></svg></span><strong>Tus boletas aparecerán aquí</strong><p>Cuando se confirme una compra o servicio, podrás descargar su boleta.</p></div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="billing-footnote"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg> Tus documentos están disponibles solo para tu cuenta.</p>
+    </section>
+  }
+
+  <section class="admin-card billing-section" aria-labelledby="billing-orders-title">
+    <div class="p-5 billing-orders-heading">
+      <div class="billing-section-title"><div><h2 id="billing-orders-title" class="text-xl font-bold">Órdenes de cobro</h2>@if (client()) { <p>Consulta tus saldos y el seguimiento de tus pagos.</p> }</div>@if (client()) { <span class="billing-count">{{ visibleOrders().length }}</span> }</div>
+      <div class="mt-4 flex flex-wrap items-end gap-3">
+        <label class="billing-search"><span class="text-sm">Buscar código o cliente</span><input class="admin-input mt-1" placeholder="Escribe un código de orden…" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
+        @if (client()) {
+          <div class="billing-order-state">
+            <label for="billing-order-state">Estado</label>
+            <select id="billing-order-state" class="admin-input mt-1" [ngModel]="orderState()" (ngModelChange)="orderState.set($event)"><option value="">Todos los estados</option>@for (state of ['pendiente', 'parcial', 'pagada', 'anulada', 'vencida']; track state) { <option [value]="state">{{ statusLabel(state) }}</option> }</select>
+          </div>
+        }
+      </div>
+    </div>
+    <div class="billing-table-wrap overflow-x-auto">
+      <table class="admin-table billing-table" [class.billing-no-rows]="visibleOrders().length === 0" aria-labelledby="billing-orders-title">
+        <thead><tr><th scope="col">Código y fecha</th><th scope="col">Cliente</th><th scope="col">Estado</th><th scope="col">Total</th><th scope="col">Abonado</th><th scope="col">Saldo</th><th scope="col">Seguimiento</th></tr></thead>
+        <tbody>
+          @for (order of visibleOrders(); track order.id) {
+            <tr>
+              <td data-label="Código y fecha" class="billing-code"><b>{{ order.codigo }}</b><small class="block">{{ date(order.fecha) }}</small></td>
+              <td data-label="Cliente">{{ order.cliente_nombre }}</td>
+              <td data-label="Estado"><span class="billing-status" [attr.data-tone]="statusTone(order.estado)">{{ client() ? statusLabel(order.estado) : order.estado }}</span></td>
+              <td data-label="Total" class="billing-amount">S/ {{ money(order.total) }}</td>
+              <td data-label="Abonado" class="billing-amount">S/ {{ money(order.abonado) }}</td>
+              <td data-label="Saldo" class="billing-amount billing-balance">S/ {{ money(order.saldo) }}</td>
+              <td data-label="Seguimiento" class="billing-row-action"><button type="button" class="font-bold text-teal-700 billing-detail-button" (click)="openOrder(order.id)">Ver detalle y pagos</button>@if (order.sin_comprobante && (order.estado === 'pendiente' || order.estado === 'parcial')) { <small class="block text-amber-800">Sin comprobante vigente</small> }</td>
+            </tr>
+          } @empty {
+            <tr class="billing-empty-row"><td colspan="7"><div class="billing-empty"><span class="billing-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18m-12 5h6"/></svg></span><strong>{{ loading() ? 'Consultando tus órdenes…' : search() || orderState() ? 'No encontramos órdenes con estos filtros' : client() ? 'Aún no tienes órdenes de cobro' : 'No hay órdenes para estos filtros.' }}</strong>@if (client()) { <p>{{ search() || orderState() ? 'Prueba con otro código o selecciona todos los estados.' : 'Las órdenes de tus servicios y sus pagos aparecerán en esta sección.' }}</p> }@if (search() || orderState()) { <button type="button" class="billing-clear" (click)="search.set(''); orderState.set('')">Limpiar filtros</button> }</div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
   @if (selected(); as order) {
-    <section class="admin-card space-y-4 p-5" aria-labelledby="order-title"><div class="flex flex-wrap justify-between gap-3"><h2 id="order-title" class="text-xl font-bold">Detalle de {{ order.codigo }}</h2><button type="button" class="admin-secondary" (click)="selected.set(null)">Cerrar detalle</button></div><p>{{ order.cliente_nombre }} · Creada por {{ order.creador_nombre }} · {{ order.estado }}</p><ul class="space-y-1 text-sm">@for (line of order.detalles; track $index) { <li>{{ line.nombre }} · {{ line.cantidad }} × S/ {{ money(line.precio_unitario) }} = S/ {{ money(line.subtotal) }}</li> }</ul><p class="font-bold">Total S/ {{ money(order.total) }} · Descuento S/ {{ money(order.descuento) }} · Saldo S/ {{ money(order.saldo) }}</p>
+    <section class="admin-card space-y-4 p-5" aria-labelledby="order-title"><div class="flex flex-wrap justify-between gap-3"><h2 id="order-title" class="text-xl font-bold">Detalle de {{ order.codigo }}</h2><button type="button" class="admin-secondary" (click)="selected.set(null)">Cerrar detalle</button></div><p>{{ order.cliente_nombre }} · Creada por {{ order.creador_nombre }} · <span class="billing-status" [attr.data-tone]="statusTone(order.estado)">{{ client() ? statusLabel(order.estado) : order.estado }}</span></p><ul class="space-y-1 text-sm">@for (line of order.detalles; track $index) { <li>{{ line.nombre }} · {{ line.cantidad }} × S/ {{ money(line.precio_unitario) }} = S/ {{ money(line.subtotal) }}</li> }</ul><p class="font-bold">Total S/ {{ money(order.total) }} · Descuento S/ {{ money(order.descuento) }} · Saldo S/ {{ money(order.saldo) }}</p>
       @if (!client()) { <app-manual-communications-link tipo="orden" [referencia]="order.id" label="Enviar orden, recordatorio o boleta por WhatsApp" /> }
       @if (order.motivo_anulacion) { <p class="rounded-xl bg-rose-50 p-3 text-rose-800">Motivo de anulación: {{ order.motivo_anulacion }}</p> }
-      <div class="overflow-x-auto"><table class="admin-table"><thead><tr><th>Fecha</th><th>Importe / medio</th><th>Origen / operación</th><th>Revisión</th><th>Responsables</th><th>Acciones</th></tr></thead><tbody>@for (payment of order.abonos; track payment.id) { <tr><td>{{ date(payment.fecha) }}</td><td>S/ {{ money(payment.monto) }} · {{ payment.medio }}</td><td>{{ payment.canal }} · {{ payment.codigo_operacion || 'Sin código' }}</td><td>{{ payment.estado }}<small class="block">{{ payment.motivo }}</small></td><td>{{ payment.registrado_por_nombre }}<small class="block">{{ payment.validado_por_nombre }}</small></td><td><div class="flex flex-wrap gap-3">@if (payment.tiene_comprobante) { <button type="button" class="font-bold text-teal-700" (click)="showProof(payment.id)">Ver comprobante</button> }@if (receiving() && auth.can('ventas', 'aprobar') && payment.estado === 'enviado' && order.estado !== 'anulada' && order.estado !== 'pagada') { <button type="button" class="font-bold text-teal-700" [disabled]="busy()" (click)="validate(payment.id)">Validar pago</button><button type="button" class="font-bold text-rose-700" (click)="askReason('pagos', payment.id, 'Rechazar comprobante')">Rechazar</button> }</div></td></tr> } @empty { <tr><td colspan="6">Aún no se recibió un pago para esta orden.</td></tr> }</tbody></table></div>
-      @if (order.venta_id) { <button type="button" class="admin-primary" (click)="download('/operaciones/ventas/' + order.venta_id + '/boleta', order.codigo + '.pdf')">Descargar boleta de venta</button> }
+      <div class="overflow-x-auto"><table class="admin-table billing-table" aria-label="Pagos de la orden"><thead><tr><th scope="col">Fecha</th><th scope="col">Importe / medio</th><th scope="col">Origen / operación</th><th scope="col">Revisión</th><th scope="col">Responsables</th><th scope="col">Acciones</th></tr></thead><tbody>@for (payment of order.abonos; track payment.id) { <tr><td data-label="Fecha">{{ date(payment.fecha) }}</td><td data-label="Importe / medio">S/ {{ money(payment.monto) }} · {{ payment.medio }}</td><td data-label="Origen / operación">{{ payment.canal }} · {{ payment.codigo_operacion || 'Sin código' }}</td><td data-label="Revisión"><span class="billing-status" [attr.data-tone]="statusTone(payment.estado)">{{ client() ? statusLabel(payment.estado) : payment.estado }}</span><small class="block">{{ payment.motivo }}</small></td><td data-label="Responsables">{{ payment.registrado_por_nombre }}<small class="block">{{ payment.validado_por_nombre }}</small></td><td data-label="Acciones" class="billing-row-action"><div class="flex flex-wrap gap-3">@if (payment.tiene_comprobante) { <button type="button" class="font-bold text-teal-700" (click)="showProof(payment.id)">Ver comprobante</button> }@if (receiving() && auth.can('ventas', 'aprobar') && payment.estado === 'enviado' && order.estado !== 'anulada' && order.estado !== 'pagada') { <button type="button" class="font-bold text-teal-700" [disabled]="busy()" (click)="validate(payment.id)">Validar pago</button><button type="button" class="font-bold text-rose-700" (click)="askReason('pagos', payment.id, 'Rechazar comprobante')">Rechazar</button> }</div></td></tr> } @empty { <tr class="billing-empty-row"><td colspan="6">Aún no se recibió un pago para esta orden.</td></tr> }</tbody></table></div>
+      @if (order.venta_id) { <button type="button" class="admin-primary" [disabled]="downloading() !== null" (click)="download('/operaciones/ventas/' + order.venta_id + '/boleta', order.codigo + '.pdf')">Descargar boleta de venta</button> }
       @if (client() && auth.can('ventas', 'crear') && (order.estado === 'pendiente' || order.estado === 'parcial')) { <app-whatsapp-proof [orderId]="order.id" [balance]="order.saldo" /> }
       @if (order.estado === 'vencida') { <p role="status" class="rounded-xl bg-amber-50 p-3 text-amber-900">Orden vencida por permanecer 48 horas sin pago ni comprobante. Coordina con la clínica una nueva orden; esta ya no admite pagos.</p> }
       @if ((receiving() || client()) && auth.can('ventas', 'crear') && (order.estado === 'pendiente' || order.estado === 'parcial')) {
@@ -33,7 +139,29 @@
   }
   @if (!client() && receiving()) { <section class="admin-card overflow-x-auto"><h2 class="p-5 text-xl font-bold">Ventas registradas y anulaciones</h2><table class="admin-table"><thead><tr><th>Venta</th><th>Total</th><th>Estado</th><th>Motivo / responsable</th><th>Acción</th></tr></thead><tbody>@for (sale of sales(); track sale.id) { <tr><td>{{ sale.codigo_orden }}</td><td>S/ {{ money(sale.monto_total) }}</td><td>{{ sale.estado_pago }}</td><td>{{ sale.motivo_anulacion }} {{ sale.anulado_por_nombre }}</td><td>@if (auth.can('ventas', 'eliminar') && sale.estado_pago === 'validado_confirmado') { <button type="button" class="font-bold text-rose-700" (click)="askReason('ventas', sale.id, 'Anular venta y revertir stock e ingreso')">Anular con motivo</button> }</td></tr> } @empty { <tr><td colspan="5">No hay ventas registradas.</td></tr> }</tbody></table></section> }
   @if (!client() && !createOpen()) { <app-discount-authorizations [clienteId]="clientId || null" /> }
-  @if (own(); as data) { <section class="admin-card overflow-x-auto"><h2 class="p-5 text-xl font-bold">Boletas de tienda, servicios y compras web</h2><table class="admin-table"><thead><tr><th>Venta y fecha</th><th>Origen</th><th>Importe</th><th>Estado</th><th>Boleta</th></tr></thead><tbody>@for (sale of data.ventas; track sale.id) { <tr><td>{{ sale.codigo }}<small class="block">{{ date(sale.fecha) }}</small></td><td>{{ sale.origen }}</td><td>S/ {{ money(sale.total) }}</td><td>{{ sale.estado }}</td><td>@if (sale.boleta) { <button type="button" class="font-bold text-teal-700" (click)="download(sale.boleta, sale.codigo + '.pdf')">Descargar boleta</button> }</td></tr> } @empty { <tr><td colspan="5">Todavía no tienes boletas de venta.</td></tr> }</tbody></table></section><section class="admin-card overflow-x-auto"><h2 class="p-5 text-xl font-bold">Pedidos web y comprobantes bancarios enviados</h2><table class="admin-table"><thead><tr><th>Pedido</th><th>Importe</th><th>Revisión</th><th>Comprobante de pago</th></tr></thead><tbody>@for (item of data.pedidos_web; track item.id) { <tr><td>{{ item.codigo }}<small class="block">{{ date(item.fecha) }}</small></td><td>S/ {{ money(item.total) }}</td><td>{{ item.estado }} · {{ item.estado_pago }}<small class="block">{{ item.motivo_rechazo }}</small></td><td><button type="button" class="font-bold text-teal-700" (click)="download(item.comprobante, item.codigo + '-pago')">Descargar archivo enviado</button></td></tr> } @empty { <tr><td colspan="4">No tienes pedidos web.</td></tr> }</tbody></table><a routerLink="/mis-compras" class="m-5 inline-block font-bold text-teal-700">Consultar mis pedidos web</a></section> }
+  @if (own(); as data) {
+    <section class="admin-card billing-section" aria-labelledby="web-payments-title">
+      <div class="billing-section-header"><div class="billing-section-title"><span class="billing-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4v10l-8 4-8-4Zm0 0 8 4 8-4m-8 4v10"/></svg></span><div><h2 id="web-payments-title">Pagos de compras web</h2><p>Revisa el estado de tus pedidos y los archivos que enviaste.</p></div></div><a routerLink="/mis-compras" class="billing-text-link">Ver mis pedidos <span aria-hidden="true">→</span></a></div>
+      <div class="billing-table-wrap">
+        <table class="admin-table billing-table" [class.billing-no-rows]="data.pedidos_web.length === 0" aria-labelledby="web-payments-title">
+          <thead><tr><th scope="col">Pedido y fecha</th><th scope="col">Importe</th><th scope="col">Revisión</th><th scope="col">Comprobante enviado</th></tr></thead>
+          <tbody>
+            @for (item of data.pedidos_web; track item.id) {
+              <tr>
+                <td data-label="Pedido y fecha" class="billing-code"><strong>{{ item.codigo }}</strong><small>{{ date(item.fecha) }}</small></td>
+                <td data-label="Importe" class="billing-amount">S/ {{ money(item.total) }}</td>
+                <td data-label="Revisión"><span class="billing-status" [attr.data-tone]="statusTone(item.estado)">{{ statusLabel(item.estado) }}</span><small class="billing-muted">Pago: {{ statusLabel(item.estado_pago) }}</small>@if (item.motivo_rechazo) { <small class="billing-rejection">{{ item.motivo_rechazo }}</small> }</td>
+                <td data-label="Comprobante enviado" class="billing-row-action"><button type="button" class="billing-download" [disabled]="downloading() !== null" (click)="download(item.comprobante, item.codigo + '-pago')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/></svg>{{ downloading() === item.comprobante ? 'Descargando…' : 'Descargar archivo enviado' }}</button></td>
+              </tr>
+            } @empty {
+              <tr class="billing-empty-row"><td colspan="4"><div class="billing-empty"><span class="billing-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4v10l-8 4-8-4Zm0 0 8 4 8-4m-8 4v10"/></svg></span><strong>Todavía no tienes compras web</strong><p>Cuando realices un pedido, podrás consultar aquí su pago y comprobante.</p><a routerLink="/productos" class="billing-text-link">Explorar productos <span aria-hidden="true">→</span></a></div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <aside class="billing-help"><span class="billing-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4Z"/><path d="M8 8h8m-8 4h5"/></svg></span><div><strong>¿Necesitas ayuda con un pago?</strong><p>Contacta a la clínica para consultar tu orden o la revisión de un comprobante.</p></div><a routerLink="/contacto" class="billing-text-link">Contactar a la clínica <span aria-hidden="true">→</span></a></aside>
+  }
 </section>
 @if (reasonAction(); as action) { <div class="admin-modal"><form class="admin-modal-panel" #reasonForm="ngForm" (ngSubmit)="confirmReason()" role="dialog" aria-modal="true" aria-labelledby="reason-title"><h2 id="reason-title" class="text-xl font-bold">{{ action.label }}</h2><label class="mt-4 grid gap-2 text-sm font-semibold">Motivo obligatorio<textarea class="admin-input" name="motivo" [(ngModel)]="reason" required minlength="3" maxlength="500"></textarea></label><div class="mt-4 flex gap-3"><button type="button" class="admin-secondary" [disabled]="busy()" (click)="reasonAction.set(null)">Cancelar</button><button class="admin-primary" [disabled]="busy() || reasonForm.invalid || reason.trim().length < 3">Confirmar operación</button></div></form></div> }
 @if (preview(); as filePreview) { <div class="fixed inset-0 z-[110] flex flex-col gap-4 bg-slate-950/90 p-5" role="dialog" aria-modal="true" aria-label="Comprobante bancario"><button type="button" class="self-end rounded-xl bg-white px-5 py-2 font-bold" (click)="closePreview()">Cerrar comprobante</button>@if (filePreview.pdf) { <iframe class="min-h-0 flex-1 bg-white" title="Comprobante PDF" [src]="filePreview.safe"></iframe> } @else { <img class="min-h-0 flex-1 object-contain" alt="Comprobante de pago recibido" [src]="filePreview.url"> }</div> }

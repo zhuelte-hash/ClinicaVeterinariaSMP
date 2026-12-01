@@ -60,7 +60,8 @@ export class VeterinarianAttentionComponent {
 
   save(status: 'en_atencion' | 'cerrada'): void {
     const appointment = this.appointment();
-    if (!appointment || !this.record()) return;
+    if (!appointment || !this.record() || this.saving()) return;
+    this.error.set('');
     this.saving.set(true);
     const values = this.attentionForm.getRawValue();
     const payload = { ...values, estado: status, peso: values.peso || null, temperatura: values.temperatura || null, proxima_fecha_control: values.proxima_fecha_control || null };

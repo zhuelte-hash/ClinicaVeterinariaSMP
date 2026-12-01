@@ -27,10 +27,10 @@ def payment_config(db=None):
     methods = {}
     for name in ("yape", "plin"):
         holder = getattr(settings, f"purchase_{name}_holder")
-        phone = getattr(settings, f"purchase_{name}_phone")
+        phone = getattr(settings, f"purchase_{name}_phone").strip()
         qr = getattr(settings, f"purchase_{name}_qr_url")
         methods[name.capitalize()] = {"holder": holder, "phone": phone, "qrUrl": qr,
-            "enabled": bool(holder and phone and qr),
+            "enabled": bool(phone),
             "instructions": "Paga el importe exacto y adjunta el comprobante. Caja verificará la operación."}
     phone = settings.purchase_whatsapp_number
     if db is not None and settings.whatsapp_provider == "manual":

@@ -32,7 +32,7 @@ from app.models.user import Cliente, Usuario, Veterinario
 from app.config import get_settings
 from app.services.policy_service import PolicyService
 from app.services.access_service import aware
-from app.services.operation_utils import branch_id, process_in_branch
+from app.services.operation_utils import branch_id, process_in_branch, veterinarian_process_access
 from app.models.operations import DerivacionClinica
 from app.services.whatsapp_service import WhatsAppService
 from app.schemas.appointments import (
@@ -922,12 +922,10 @@ class AppointmentService:
     def _owned_process(self, veterinarian_id: int, process_id: int) -> ProcesoAtencion | None:
         return self.db.scalar(
             select(ProcesoAtencion)
-            .outerjoin(ProcesoAtencion.cita)
-            .outerjoin(ProcesoAtencion.proceso_medico)
             .where(
                 ProcesoAtencion.id == process_id,
                 process_in_branch(self.db),
-                or_(Cita.veterinario_id == veterinarian_id, ProcesoAtencionMedica.veterinario_id == veterinarian_id, ProcesoAtencion.id.in_(select(DerivacionClinica.proceso_id).where(DerivacionClinica.receptor_id == veterinarian_id, DerivacionClinica.estado == "aceptada"))),
+                veterinarian_process_access(veterinarian_id),
             )
         )
 
