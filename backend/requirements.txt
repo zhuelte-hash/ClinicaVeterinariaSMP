@@ -13,7 +13,7 @@ bcrypt==4.0.1
 PyJWT[crypto]==2.15.1
 httpx==0.28.1
 Pillow==13.0.0
-pypdf==6.21.4
+pypdf==7.3.1
 tzdata==2025.2
 reportlab==4.4.4
 twilio==9.13.0
