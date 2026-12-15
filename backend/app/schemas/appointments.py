@@ -1,12 +1,15 @@
 import datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from app.models.clinic import (
     EstadoCita, EstadoOrdenExamen, EstadoProcesoAtencion, PrioridadExamen,
     TipoAplicacionPreventiva,
 )
+
+ClinicalExamType = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
 class PetCreate(BaseModel):

@@ -1,0 +1,17 @@
+{
+    email {$ACME_EMAIL}
+}
+
+{$CLINIC_DOMAIN} {
+    encode zstd gzip
+    request_body {
+        max_size 55MB
+    }
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+    reverse_proxy backend:8000
+}

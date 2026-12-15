@@ -1,6 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
+import { map } from 'rxjs';
+import { PAGE_SIZE, readPage } from '../../../core/utils/pagination';
 
 export type Numeric = number | string;
 export interface OccupancyReport { desde: string; hasta: string; sucursal_id: number; capacidad_minutos: number; ocupados_minutos: number; porcentaje: number; criterio: string; detalle: { fecha: string; veterinario_id: number; veterinario: string; capacidad_minutos: number; ocupados_minutos: number; porcentaje: number }[]; }
@@ -53,6 +55,9 @@ export class OperationsApiService {
   createUnit(data: Unit) { return this.http.post<Unit>(`${this.base}/unidades`, data); }
   lots(expiring = false) { return this.http.get<Lot[]>(`${this.base}/lotes`, { params: { por_vencer: expiring } }); }
   receipts() { return this.http.get<PurchaseReceipt[]>(`${this.base}/compras`); }
+  receiptsPage(page = 1) { return this.http.get<PurchaseReceipt[]>(`${this.base}/compras`, {
+    observe: 'response', params: { pagina: page, tamano_pagina: PAGE_SIZE },
+  }).pipe(map(response => readPage(response, page))); }
   kardex(id: number, params: Record<string, string>) { return this.http.get<InventoryMovement[]>(`${this.base}/kardex/${id}`, { params }); }
   receive(data: { proveedor_id: number; documento: string; detalles: PurchaseLine[] }) { return this.http.post<PurchaseReceipt>(`${this.base}/compras`, data); }
   expenses(desde: string, hasta: string) { return this.http.get<Expense[]>(`${this.base}/egresos`, { params: { desde, hasta } }); }

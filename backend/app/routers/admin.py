@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile, status
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
@@ -21,17 +21,25 @@ from app.schemas.appointments import VeterinarianClinicalRecordRead
 from app.routers.appointments import _patient_clinical_read
 from app.security import get_current_admin_user, require_permission
 from app.services.admin_service import AdminConflictError, AdminNotFoundError, AdminService
+from app.services.file_validation_service import MAX_IMAGE_BYTES, prepare_image, read_upload_sync
+from app.services.pagination import Pagination
 
 router = APIRouter(prefix="/admin", tags=["Administración"])
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentAdmin = Annotated[Usuario, Depends(get_current_admin_user)]
 PRODUCT_IMAGES_DIR = Path(__file__).resolve().parents[2] / "uploads" / "products"
-ALLOWED_IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
 
 @router.get("/productos", response_model=list[AdminProductRead])
-def get_products(db: DbSession, _user: Annotated[Usuario, Depends(require_permission("productos"))], include_inactive: bool = False):
-    return AdminService(db).get_products(include_inactive)
+def get_products(db: DbSession, response: Response, pagination: Annotated[Pagination, Depends()],
+                 _user: Annotated[Usuario, Depends(require_permission("productos"))], include_inactive: bool = False,
+                 q: str | None = Query(None, max_length=200), categoria_id: int | None = Query(None, gt=0), sin_foto: bool = False):
+    return AdminService(db).get_products(include_inactive, pagination=pagination, response=response, search=q, category_id=categoria_id, missing_photo=sin_foto)
+
+
+@router.get("/productos/resumen")
+def product_summary(db: DbSession, _user: Annotated[Usuario, Depends(require_permission("productos"))]):
+    return AdminService(db).product_summary()
 
 
 @router.patch("/productos/{product_id}", response_model=AdminProductRead)
@@ -98,19 +106,15 @@ def delete_category(category_id: int, db: DbSession, _user: Annotated[Usuario, D
 
 
 @router.post("/productos/imagen")
-async def upload_product_image(
+def upload_product_image(
     request: Request,
     image: UploadFile = File(...),
     _user: Annotated[Usuario, Depends(require_permission("productos", "crear"))] = None,
 ):
-    extension = ALLOWED_IMAGE_TYPES.get(image.content_type or "")
-    if extension is None:
-        raise HTTPException(status_code=422, detail="La imagen debe ser JPG, PNG o WEBP")
-    content = await image.read()
-    if not content or len(content) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=422, detail="La imagen debe pesar entre 1 byte y 5 MB")
+    content = read_upload_sync(image, MAX_IMAGE_BYTES)
+    content, _media, extension = prepare_image(content)
     PRODUCT_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
-    filename = f"{uuid4().hex}{extension}"
+    filename = f"{uuid4().hex}.{extension}"
     (PRODUCT_IMAGES_DIR / filename).write_bytes(content)
     return {"url": f"{str(request.base_url).rstrip('/')}/uploads/products/{filename}"}
 
@@ -124,8 +128,15 @@ def deactivate_product(product_id: int, db: DbSession, _user: Annotated[Usuario,
 
 
 @router.get("/inventario", response_model=list[AdminProductRead])
-def get_inventory(db: DbSession, _user: Annotated[Usuario, Depends(require_permission("inventario"))]):
-    return AdminService(db).get_products()
+def get_inventory(db: DbSession, response: Response, pagination: Annotated[Pagination, Depends()],
+                  _user: Annotated[Usuario, Depends(require_permission("inventario"))],
+                  q: str | None = Query(None, max_length=200), solo_bajo_stock: bool = False):
+    return AdminService(db).get_products(pagination=pagination, response=response, search=q, only_low=solo_bajo_stock)
+
+
+@router.get("/inventario/resumen")
+def inventory_summary(db: DbSession, _user: Annotated[Usuario, Depends(require_permission("inventario"))]):
+    return AdminService(db).product_summary()
 
 
 @router.patch("/inventario/{product_id}", response_model=AdminProductRead)
@@ -139,8 +150,9 @@ def update_inventory(product_id: int, data: InventoryStockUpdate, db: DbSession,
 
 
 @router.get("/ajustes-inventario", response_model=list[InventoryAdjustmentRead])
-def get_stock_adjustments(db: DbSession, _user: Annotated[Usuario, Depends(require_permission("inventario"))], producto_id: int | None = None):
-    return AdminService(db).get_stock_adjustments(producto_id)
+def get_stock_adjustments(db: DbSession, response: Response, pagination: Annotated[Pagination, Depends()],
+                          _user: Annotated[Usuario, Depends(require_permission("inventario"))], producto_id: int | None = Query(None, gt=0)):
+    return AdminService(db).get_stock_adjustments(producto_id, pagination=pagination, response=response)
 
 
 @router.get("/proveedores", response_model=list[SupplierRead])

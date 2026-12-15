@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { AdminApiService, AdminAppointment, AdminProduct, Sale, AdminCategory, AdminSettings, AdminUserNotification, SalesSummary } from '../../services/admin-api.service';
+import { AdminApiService, AdminAppointment, ProductSummary, Sale, AdminCategory, AdminSettings, AdminUserNotification, SalesSummary } from '../../services/admin-api.service';
 import { StatCardComponent } from '../../shared/stat-card.component';
 import { OperationsApiService, OperationsDashboard } from '../../services/operations-api.service';
 
@@ -24,7 +24,7 @@ export class DashboardComponent {
   readonly salesSummary = signal<SalesSummary | null>(null);
   readonly settings = signal<AdminSettings | null>(null);
   readonly activity = signal<AdminUserNotification[]>([]);
-  readonly catalogProducts = signal<AdminProduct[]>([]);
+  readonly productSummary = signal<ProductSummary | null>(null);
   readonly operationalLoading = signal(true);
   readonly operationalError = signal('');
   readonly lowStock;
@@ -42,8 +42,8 @@ export class DashboardComponent {
   readonly periodOptions = ['dia', 'semana', 'mes'] as const;
 
   constructor(auth: AuthService) {
-    this.lowStock = computed(() => this.catalogProducts().filter((item) => item.stock_actual <= item.stock_minimo));
-    this.highestStock = computed(() => [...this.catalogProducts()].sort((a, b) => b.stock_actual - a.stock_actual).slice(0, 3));
+    this.lowStock = computed(() => this.productSummary()?.productos_bajo_stock ?? []);
+    this.highestStock = computed(() => this.productSummary()?.mayor_stock ?? []);
     this.categoryChart = computed(() => this.categories().map((category) => ({ label: category.nombre, value: category.productos })));
     this.maxChart = computed(() => Math.max(1, ...this.categoryChart().map((item) => item.value)));
     this.administratorName = computed(() => (auth.currentUser()?.nombre || 'Administrador').split(' ')[0]);
@@ -66,14 +66,14 @@ export class DashboardComponent {
     this.operationalLoading.set(true); this.operationalError.set('');
     forkJoin({
       appointments: this.api.getAppointments(localDate), sales: this.api.getSales({ ...filters, tamano_pagina: 4 }),
-      summary: this.api.getSalesSummary(filters), products: this.api.getProducts(), categories: this.api.getCategories(),
+      summary: this.api.getSalesSummary(filters), products: this.api.getProductSummary(), categories: this.api.getCategories(),
       settings: this.api.getSettings(), activity: this.api.getAdminNotifications(),
       overview: this.operations.dashboard(filters.fecha_inicial, filters.fecha_final),
     }).pipe(finalize(() => { if (version === this.loadVersion) this.operationalLoading.set(false); })).subscribe({
       next: ({ appointments, sales, summary, products, categories, settings, activity, overview }) => {
         if (version !== this.loadVersion) return;
         this.todayAppointments.set(appointments); this.recentSales.set(sales.ventas); this.salesSummary.set(summary);
-        this.catalogProducts.set(products); this.categories.set(categories); this.settings.set(settings); this.activity.set(activity.slice(0, 5));
+        this.productSummary.set(products); this.categories.set(categories); this.settings.set(settings); this.activity.set(activity.slice(0, 5));
         this.overview.set(overview);
       },
       error: () => { if (version === this.loadVersion) this.operationalError.set('No se pudo cargar el resumen operativo. Intenta actualizar los datos.'); },

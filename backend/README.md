@@ -1,5 +1,32 @@
 # Ejecución y comprobación del backend
 
+**Pruebas y paginación — 14/12/2026:** `npm test` operativo con 14 comprobaciones de
+navegador en escritorio/móvil e integración en CI; archivos y verificación de
+respaldos fuera del bucle asíncrono; productos, inventario, ajustes y recepciones
+paginados, con resúmenes globales. **835 pruebas backend aprobadas, cero fallos y
+cero omitidas**, con PostgreSQL temporal disponible. Build Angular correcto y
+114 comprobaciones históricas de interfaz aprobadas. Contratos y comandos en
+[pruebas y paginación](../docs/PRUEBAS_RENDIMIENTO_PAGINACION_2026-12-14.md).
+
+**Tres defectos prioritarios — 14/12/2026:** preparada la versión completa en el
+índice de Git, fechas de inventario centralizadas en `America/Lima` y tipo de examen
+adjunto validado antes de persistir. **804 pruebas aprobadas, cero fallos y cero
+omitidas** con PostgreSQL temporal disponible (incluye 29 integraciones nativas;
+las demás suites conservan sus bases aisladas). Se añadieron 18 casos de regresión.
+Detalle y estado de publicación en [el cierre de correcciones](../docs/CORRECCIONES_TRES_DEFECTOS_2026-12-14.md).
+
+**Producción y PostgreSQL — 13/12/2026:** configuración dedicada con imagen Angular/API,
+HTTPS, worker independiente, persistencia y CORS por entorno. **769 pruebas aprobadas,
+cero fallos y cero omitidas** con PostgreSQL temporal migrado hasta `20261201_28`.
+Ensayo Docker de producción aprobado: HTTPS local, reinicio/persistencia y caída/
+recuperación de PostgreSQL. Instrucciones en [despliegue de producción](../docs/DESPLIEGUE_PRODUCCION.md).
+
+**Seguridad y validaciones — 13/12/2026:** corregidos los tres primeros puntos de la
+revisión: adjuntos clínicos con descarga segura, límite UTF-8 de bcrypt y reglas
+comunes de cuentas/archivos. **725 pruebas aprobadas, 29 omitidas por PostgreSQL**,
+compilación Angular correcta y dos recorridos Edge con API/JWT reales aprobados.
+Alcance, compatibilidad y comandos en [el informe de correcciones](../docs/CORRECCIONES_VALIDACION_2026-12-13.md).
+
 Ejecuta los comandos de PowerShell desde `backend`.
 
 ```powershell

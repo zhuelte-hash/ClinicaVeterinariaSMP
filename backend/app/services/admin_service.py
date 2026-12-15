@@ -12,6 +12,7 @@ from app.models.user import Cajero, Cliente, PermisoRol, TipoUsuario, Usuario, V
 from app.permissions import default_permission
 from app.services.operation_utils import branch_id
 from app.services.inventory_service import InventoryService
+from app.services.pagination import select_page
 from app.schemas.admin import (
     AdminAppointmentRead, AdminCatalogOption, AdminProductCatalog, AdminProductCreate,
     AdminProductRead,
@@ -49,11 +50,35 @@ class AdminService:
     def __init__(self, db: Session):
         self.db = db
 
-    def get_products(self, include_inactive: bool = False) -> list[AdminProductRead]:
-        statement = select(Producto).where(Producto.sucursal_id == branch_id(self.db)).options(selectinload(Producto.categoria)).order_by(Producto.nombre)
+    def get_products(self, include_inactive: bool = False, *, pagination=None, response=None,
+                     search=None, category_id=None, only_low=False, missing_photo=False) -> list[AdminProductRead]:
+        statement = select(Producto).join(CategoriaProducto).where(Producto.sucursal_id == branch_id(self.db)).options(selectinload(Producto.categoria)).order_by(Producto.nombre, Producto.id)
         if not include_inactive:
             statement = statement.where(Producto.activo)
-        return [self._product_read(item) for item in self.db.scalars(statement).all()]
+        if search and search.strip():
+            term = f"%{search.strip()}%"
+            statement = statement.where(Producto.nombre.ilike(term) | Producto.sku.ilike(term) | CategoriaProducto.nombre.ilike(term))
+        if category_id:
+            statement = statement.where(Producto.categoria_id == category_id)
+        if only_low:
+            statement = statement.where(Producto.stock_actual <= Producto.stock_minimo)
+        if missing_photo:
+            statement = statement.where(Producto.imagen_url.in_(["", "/logo.png", "/catalogo/producto-sin-foto.svg"]))
+        result = select_page(self.db, statement, pagination, response).scalars() if pagination else self.db.scalars(statement)
+        return [self._product_read(item) for item in result.all()]
+
+    def product_summary(self):
+        scope = (Producto.sucursal_id == branch_id(self.db), Producto.activo)
+        low = Producto.stock_actual <= Producto.stock_minimo
+        def products(statement):
+            return [self._product_read(item) for item in self.db.scalars(statement.options(selectinload(Producto.categoria))).all()]
+        return {
+            "total": self.db.scalar(select(func.count(Producto.id)).where(*scope)),
+            "bajo_stock": self.db.scalar(select(func.count(Producto.id)).where(*scope, low)),
+            "unidades": [{"unidad": unit, "cantidad": quantity} for unit, quantity in self.db.execute(select(Producto.unidad_medida, func.sum(Producto.stock_actual)).where(*scope).group_by(Producto.unidad_medida).order_by(Producto.unidad_medida))],
+            "productos_bajo_stock": products(select(Producto).where(*scope, low).order_by(Producto.stock_actual, Producto.id).limit(5)),
+            "mayor_stock": products(select(Producto).where(*scope).order_by(Producto.stock_actual.desc(), Producto.id).limit(3)),
+        }
 
     def update_product(self, product_id: int, data: AdminProductUpdate) -> AdminProductRead:
         product = InventoryService(self.db).product(product_id)
@@ -184,17 +209,19 @@ class AdminService:
         self.db.refresh(product)
         return self._product_read(product)
 
-    def get_stock_adjustments(self, product_id: int | None = None) -> list[InventoryAdjustmentRead]:
+    def get_stock_adjustments(self, product_id: int | None = None, *, pagination=None, response=None) -> list[InventoryAdjustmentRead]:
         statement = select(AjusteInventario, Producto.nombre, Usuario.nombre).join(
             Producto, Producto.id == AjusteInventario.producto_id
-        ).join(Usuario, Usuario.id == AjusteInventario.usuario_id)
+        ).join(Usuario, Usuario.id == AjusteInventario.usuario_id).where(Producto.sucursal_id == branch_id(self.db))
         if product_id is not None:
             statement = statement.where(AjusteInventario.producto_id == product_id)
+        statement = statement.order_by(AjusteInventario.id.desc())
+        rows = select_page(self.db, statement, pagination, response) if pagination else self.db.execute(statement)
         return [InventoryAdjustmentRead(
             id=item.id, producto_id=item.producto_id, producto_nombre=product_name,
             usuario_id=item.usuario_id, usuario_nombre=user_name, cantidad_anterior=item.cantidad_anterior,
             cantidad_nueva=item.cantidad_nueva, motivo=item.motivo, fecha=item.fecha,
-        ) for item, product_name, user_name in self.db.execute(statement.order_by(AjusteInventario.id.desc())).all()]
+        ) for item, product_name, user_name in rows.all()]
 
     def get_suppliers(self) -> list[SupplierRead]:
         rows = self.db.execute(select(Proveedor, func.count(Producto.id)).outerjoin(

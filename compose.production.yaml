@@ -1,0 +1,175 @@
+name: clinica-production
+
+x-app: &app
+  image: clinica-smp:${APP_IMAGE_TAG:-production}
+  build:
+    context: .
+    dockerfile: Dockerfile.production
+  env_file:
+    - ${PRODUCTION_ENV_FILE:-.env.production}
+  environment:
+    APP_ENV: production
+    DEBUG: "false"
+    SECRET_KEY: ${SECRET_KEY:?Configura SECRET_KEY en .env.production}
+    DATABASE_URL: postgresql://clinica:${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env.production}@database:5432/clinica?connect_timeout=5
+    FRONTEND_URL: https://${CLINIC_DOMAIN:?Configura CLINIC_DOMAIN sin protocolo ni ruta}
+    BOOKING_URL: https://${CLINIC_DOMAIN}/reservar-cita
+    CORS_ORIGINS: ${CORS_ORIGINS:-[]}
+    WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-manual}
+  volumes:
+    - uploads:/app/backend/uploads
+    - clinical_private:/app/backend/clinical_private
+  init: true
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  database:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: clinica
+      POSTGRES_USER: clinica
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinica -d clinica"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  backend:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5)"]
+      interval: 15s
+      timeout: 6s
+      start_period: 30s
+      retries: 3
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.tasks.appointment_worker"]
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.tasks.worker_health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+
+  restore-database:
+    image: postgres:15-alpine
+    profiles: ["backups"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: restore
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${BACKUP_RESTORE_PASSWORD:-${POSTGRES_PASSWORD}}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U restore -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backup:
+    image: clinica-smp-backup:${APP_IMAGE_TAG:-production}
+    build:
+      context: .
+      dockerfile: Dockerfile.backup
+    profiles: ["backups"]
+    restart: unless-stopped
+    init: true
+    environment:
+      PGHOST: database
+      PGDATABASE: clinica
+      PGUSER: clinica
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_RESTORE_HOST: restore-database
+      BACKUP_RESTORE_USER: restore
+      BACKUP_RESTORE_PASSWORD: ${BACKUP_RESTORE_PASSWORD:-${POSTGRES_PASSWORD}}
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      BACKUP_HOST_ID: ${BACKUP_HOST_ID:-clinica-production}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_VERIFY_INTERVAL_SECONDS: ${BACKUP_VERIFY_INTERVAL_SECONDS:-604800}
+      BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-7}
+      BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-4}
+      BACKUP_KEEP_MONTHLY: ${BACKUP_KEEP_MONTHLY:-6}
+    volumes:
+      - uploads:/source/uploads:ro
+      - clinical_private:/source/clinical_private:ro
+      - backup_work:/work
+      - backup_state:/state
+      - backup_repository:/repository
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      backend:
+        condition: service_healthy
+      restore-database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "/opt/backup_runner.py", "health"]
+      interval: 60s
+      timeout: 5s
+      start_period: 2h
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      CLINIC_DOMAIN: ${CLINIC_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Configura ACME_EMAIL para los certificados HTTPS}
+    ports:
+      - "${HTTP_BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
+      - "${HTTP_BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres:
+  uploads:
+  clinical_private:
+  caddy_data:
+  caddy_config:
+  backup_work:
+  backup_state:
+  backup_repository:

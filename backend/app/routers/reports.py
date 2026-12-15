@@ -106,9 +106,8 @@ def backup(db: Db, user: Admin):
 
 
 @router.post("/respaldo/verificar")
-async def restore_check(user: Admin, db: Db, archivo: UploadFile = File(...)):
+def restore_check(user: Admin, db: Db, archivo: UploadFile = File(...)):
     check_permission(db, user, "usuarios", "editar")
-    content = await archivo.read(50 * 1024 * 1024 + 1)
-    if len(content) > 50 * 1024 * 1024:
-        raise HTTPException(413, "El respaldo comprimido supera 50 MB")
+    from app.services.file_validation_service import read_upload_sync
+    content = read_upload_sync(archivo, 50 * 1024 * 1024, status_code=413)
     return verify_restore(content)

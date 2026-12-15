@@ -9,8 +9,9 @@ from app.schemas.user import UsuarioCreate, UsuarioUpdate
 from app.services.operation_utils import branch_id
 from app.models.operations import Sucursal
 from fastapi import HTTPException
+from app.passwords import validate_password_bytes
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__truncate_error=True)
 
 
 class CorreoDuplicadoError(Exception):
@@ -26,10 +27,15 @@ class UserService:
         self.db = db
 
     def _hash_password(self, password: str) -> str:
+        try:
+            validate_password_bytes(password)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
         return pwd_context.hash(password)
 
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
         try:
+            validate_password_bytes(plain_password)
             return pwd_context.verify(plain_password, hashed_password)
         except ValueError:
             return False

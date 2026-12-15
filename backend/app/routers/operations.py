@@ -28,6 +28,8 @@ from app.services.sales_service import SalesService
 from app.schemas.appointments import ScheduleRead, ScheduleUpdate
 from app.schemas.operations import GalleryWrite, ManualPreparation, TemplatePreview, TwilioTestMessage, VaccinePolicy, WhatsAppProofWrite
 from app.services.appointment_service import AppointmentService, InvalidScheduleError, ScheduleBlockNotFoundError
+from app.services.file_validation_service import MAX_IMAGE_BYTES, prepare_image, read_upload_sync
+from app.services.pagination import Pagination
 
 router = APIRouter(tags=["Operaciones clínicas"])
 Db = Annotated[Session, Depends(get_db)]
@@ -131,13 +133,10 @@ def expiry_policy(data: ExpiryPolicy, db: Db, user: InventoryAdmin):
 
 
 @router.post("/admin/operaciones/instalaciones")
-async def upload_installation(db: Db, user: Admin, archivo: UploadFile = File(...)):
+def upload_installation(db: Db, user: Admin, archivo: UploadFile = File(...)):
     check_permission(db, user, "usuarios", "editar")
-    from app.services.purchase_service import validate_proof
-    content = await archivo.read(5 * 1024 * 1024 + 1)
-    media, extension = validate_proof(content)
-    if media == "application/pdf":
-        raise HTTPException(422, "La galería necesita fotografías JPG o PNG")
+    content = read_upload_sync(archivo, MAX_IMAGE_BYTES)
+    content, _media, extension = prepare_image(content, allowed=("JPEG", "PNG"))
     directory = INSTALLATIONS_DIR
     directory.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid4().hex}.{extension}"
@@ -253,8 +252,8 @@ def inventory_value(db: Db, _user: InventoryAdmin):
 
 
 @router.get("/admin/operaciones/compras")
-def purchases(db: Db, _user: InventoryAdmin):
-    return InventoryService(db).receipts()
+def purchases(db: Db, response: Response, pagination: Annotated[Pagination, Depends()], _user: InventoryAdmin):
+    return InventoryService(db).receipts(pagination=pagination, response=response)
 
 
 @router.post("/admin/operaciones/compras", status_code=201)
@@ -379,7 +378,7 @@ def register_installment(order_id: int, data: InstallmentWrite, db: Db, user: Us
 
 
 @router.post("/operaciones/ordenes/{order_id}/comprobantes", status_code=201)
-async def attach_proof(order_id: int, db: Db, user: User, datos: str = Form(...), archivo: UploadFile = File(...)):
+def attach_proof(order_id: int, db: Db, user: User, datos: str = Form(...), archivo: UploadFile = File(...)):
     if user.tipo != TipoUsuario.CLIENTE:
         staff(user, db, action="crear")
     try:
@@ -387,7 +386,7 @@ async def attach_proof(order_id: int, db: Db, user: User, datos: str = Form(...)
     except ValueError as exc:
         raise HTTPException(422, "Datos del abono inválidos") from exc
     try:
-        return BillingService(db).add_payment(user, order_id, data, await archivo.read(5 * 1024 * 1024 + 1))
+        return BillingService(db).add_payment(user, order_id, data, read_upload_sync(archivo, MAX_IMAGE_BYTES))
     except Exception:
         db.rollback()
         raise

@@ -10,6 +10,8 @@ env/
 node_modules/
 dist/
 frontend/.angular/
+frontend/test-results/
+frontend/playwright-report/
 .tmp/
 *.log
 
@@ -21,12 +23,17 @@ frontend/.angular/
 
 # Environment
 .env
+.env.*
+!.env.example
+!.env.production.example
 *.local
 
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # Docker
 postgres_data/
 backend/uploads/
+backend/clinical_private/

@@ -3,7 +3,6 @@ import time
 
 from app.config import get_settings
 from app.database import SessionLocal
-from app.services.appointment_service import AppointmentService
 from app.services.automation_service import run_automations
 
 logging.basicConfig(level=logging.INFO)
@@ -17,6 +16,7 @@ def run() -> None:
         db = SessionLocal()
         try:
             result = run_automations(db)
+            settings.worker_heartbeat_path.touch()
             if result["mensajes_procesados"]:
                 logger.info("Mensajes automáticos procesados: %s", result["mensajes_procesados"])
         except Exception:

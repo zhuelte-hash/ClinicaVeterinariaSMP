@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import expect, sync_playwright
-from check_five_stories_ui import ASSETS, Handler, MODULES, PRODUCT, UNITS, COMMUNICATION_STATUS
+from check_five_stories_ui import ASSETS, Handler, MODULES, PRODUCT, UNITS, COMMUNICATION_STATUS, product_summary
 
 
 def run():
@@ -107,6 +107,8 @@ def run():
                         policy.update(body); data = policy
                     elif path in {"/admin/productos", "/admin/inventario"}:
                         data = [PRODUCT]
+                    elif path in {"/admin/productos/resumen", "/admin/inventario/resumen"}:
+                        data = product_summary([PRODUCT])
                     elif path == "/admin/operaciones/valorizacion":
                         data = {"metodo": "Costo promedio ponderado móvil", "criterio": "Existencias de la sede", "total": "10.00", "sin_costo": 0, "productos": []}
                     elif path == "/admin/operaciones/unidades":

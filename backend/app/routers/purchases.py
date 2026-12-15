@@ -10,6 +10,7 @@ from app.models.user import TipoUsuario, Usuario
 from app.schemas.purchase import PedidoCreate, PedidoRead, RevisionPedido
 from app.security import get_current_active_user, get_current_client_user, require_permission
 from app.services.purchase_service import MAX_PROOF_BYTES, PurchaseService, payment_config
+from app.services.file_validation_service import read_upload_sync
 
 router = APIRouter(prefix="/pedidos-web", tags=["Pedidos web"])
 Db = Annotated[Session, Depends(get_db)]
@@ -33,15 +34,12 @@ def configuration(db: Db):
 
 
 @router.post("", status_code=201, response_model=PedidoRead)
-async def create(db: Db, user: Client, datos: Annotated[str, Form(max_length=50000)], comprobante: Annotated[UploadFile, File()]):
+def create(db: Db, user: Client, datos: Annotated[str, Form(max_length=50000)], comprobante: Annotated[UploadFile, File()]):
     try:
         data = PedidoCreate.model_validate_json(datos)
     except ValidationError as exc:
         raise HTTPException(422, "Datos del pedido inválidos: " + str(exc)) from exc
-    try:
-        content = await comprobante.read(MAX_PROOF_BYTES + 1)
-    finally:
-        await comprobante.close()
+    content = read_upload_sync(comprobante, MAX_PROOF_BYTES)
     return PurchaseService(db).create(user, data, content)
 
 

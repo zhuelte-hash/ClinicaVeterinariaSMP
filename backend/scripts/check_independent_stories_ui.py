@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 import json
 
 from playwright.sync_api import expect, sync_playwright
-from check_five_stories_ui import ASSETS, Handler, MODULES, PRODUCT, INSTITUTIONAL_POLICY
+from check_five_stories_ui import ASSETS, Handler, MODULES, PRODUCT, INSTITUTIONAL_POLICY, product_summary
 
 
 def run():
@@ -37,6 +37,8 @@ def run():
                         data = {"id": 4 if state["role"] == "administrador" else 1, "nombre": "Usuario prueba", "correo": "test@example.test", "tipo": state["role"], "activo": True, "sucursal_id": 1}
                     elif path == "/auth/me/permisos":
                         data = [{"modulo": module, "puede_ver": True, **{f"puede_{action}": state["write"] for action in ("crear", "editar", "eliminar", "aprobar")}} for module in MODULES]
+                    elif path == "/publico/contacto":
+                        data = {"telefono": "999888777", "whatsapp": "51999888777", "modo_whatsapp": "manual"}
                     elif path == "/admin/citas/veterinarios":
                         data = [{"id": 2, "nombre": "Dra. Ana"}, {"id": 3, "nombre": "Dr. Luis"}]
                     elif path == "/admin/citas/reporte":
@@ -58,6 +60,8 @@ def run():
                         status = 503 if state["valuation_error"] else 200
                     elif path == "/admin/inventario":
                         data = [PRODUCT]
+                    elif path == "/admin/inventario/resumen":
+                        data = product_summary([PRODUCT])
                     elif path == "/publico/institucional":
                         data = INSTITUTIONAL_POLICY
                     elif path == "/portal/mascotas":

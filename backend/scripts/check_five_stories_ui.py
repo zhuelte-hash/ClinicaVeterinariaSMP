@@ -9,7 +9,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -40,6 +40,17 @@ COMMUNICATION_STATUS = {
     ],
     "alcance": "Configuración local sin conectar a proveedores. No acredita recepción externa ni worker activo.",
 }
+
+
+def product_summary(products):
+    units = {}
+    for product in products:
+        unit = product["unidad_medida"]
+        units[unit] = units.get(unit, 0) + float(product["stock_actual"])
+    low = [p for p in products if p["stock_actual"] <= p["stock_minimo"]]
+    return {"total": len(products), "bajo_stock": len(low),
+            "unidades": [{"unidad": unit, "cantidad": quantity} for unit, quantity in units.items()],
+            "productos_bajo_stock": low[:5], "mayor_stock": sorted(products, key=lambda p: -p["stock_actual"])[:3]}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -79,10 +90,17 @@ def run():
                         data = {"id": 4, "nombre": "Administración", "correo": "admin@example.com", "tipo": "administrador", "activo": True, "sucursal_id": 1}
                     elif path == "/auth/me/permisos":
                         data = [{"modulo": module, **{f"puede_{action}": True for action in ("ver", "crear", "editar", "eliminar", "aprobar")}} for module in MODULES]
+                    elif path == "/publico/contacto":
+                        data = {"telefono": "999888777", "whatsapp": "51999888777", "modo_whatsapp": "manual"}
                     elif path == "/admin/operaciones/dashboard":
                         data = {"ventas": "40.00", "cantidad_ventas": 2, "citas_por_estado": {"confirmada": 2, "cancelada": 1, "atendida": 0}, "ordenes_pendientes": 3, "saldo_pendiente": "80.00", "pagos_por_validar": 1, "pagos_web_por_validar": 2, "stock_bajo": [{"id": 1, "nombre": "Medicina", "stock": 2, "minimo": 3}], "productos_mas_vendidos": [], "servicios_mas_atendidos": [], "finanzas": {"cobros": 40, "egresos": 0, "resultado": 40, "criterio": "Prueba"}}
                     elif path in {"/admin/productos", "/admin/inventario"}:
                         data = [PRODUCT, WEIGHT]
+                        query = parse_qs(urlsplit(request.url).query)
+                        if query.get("solo_bajo_stock") == ["true"]:
+                            data = [p for p in data if p["stock_actual"] <= p["stock_minimo"]]
+                    elif path in {"/admin/productos/resumen", "/admin/inventario/resumen"}:
+                        data = product_summary([PRODUCT, WEIGHT])
                     elif path == "/admin/operaciones/valorizacion":
                         data = {"metodo": "Costo promedio ponderado móvil", "criterio": "Existencias de la sede", "total": "11.25", "sin_costo": 0, "productos": []}
                     elif path == "/admin/productos/catalogo":
@@ -134,6 +152,7 @@ def run():
 
                 page.goto(base + "/admin/productos")
                 page.get_by_role("button", name="Editar", exact=True).first.click()
+                page.get_by_text("Más opciones (opcional)", exact=True).click()
                 page.locator("input[name=minimo]").fill("4")
                 page.get_by_role("button", name="Guardar producto", exact=True).click()
                 expect(page.get_by_role("heading", name="Editar producto", exact=True)).to_have_count(0)

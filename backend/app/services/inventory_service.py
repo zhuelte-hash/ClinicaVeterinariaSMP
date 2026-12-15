@@ -10,6 +10,8 @@ from app.models.operations import CompraProveedor, Egreso, LoteInventario, Movim
 from app.models.user import TipoUsuario, Usuario
 from app.services.operation_utils import branch_id, row_data
 from app.services.messaging_service import MessagingService
+from app.services.business_time import business_date
+from app.services.pagination import select_page
 
 
 class InventoryService:
@@ -42,7 +44,7 @@ class InventoryService:
         self.initialize_lots(product)
         lots_query = select(LoteInventario).where(LoteInventario.producto_id == product.id, LoteInventario.cantidad > 0)
         if not physical_adjustment:
-            lots_query = lots_query.where((LoteInventario.vencimiento.is_(None)) | (LoteInventario.vencimiento >= dt.date.today()))
+            lots_query = lots_query.where((LoteInventario.vencimiento.is_(None)) | (LoteInventario.vencimiento >= business_date()))
             if product.requiere_vencimiento:
                 lots_query = lots_query.where(LoteInventario.vencimiento.is_not(None))
         lots = list(self.db.scalars(lots_query.order_by(LoteInventario.vencimiento.asc().nulls_last(), LoteInventario.id).with_for_update()).all())
@@ -79,6 +81,7 @@ class InventoryService:
         self.stock_alert(product)
 
     def receive(self, user, data):
+        today = business_date()
         if self.db.get(Proveedor, data.proveedor_id) is None:
             raise HTTPException(422, "Proveedor no encontrado")
         if self.db.scalar(select(CompraProveedor.id).where(CompraProveedor.proveedor_id == data.proveedor_id, func.upper(func.trim(CompraProveedor.documento)) == data.documento)):
@@ -86,7 +89,7 @@ class InventoryService:
         total = Decimal(0)
         for line in sorted(data.detalles, key=lambda item: item.producto_id):
             product = self.product(line.producto_id)
-            if not product.activo or (line.vencimiento and line.vencimiento < dt.date.today()):
+            if not product.activo or (line.vencimiento and line.vencimiento < today):
                 raise HTTPException(422, "No recibas productos inactivos ni lotes vencidos")
             if product.requiere_vencimiento and line.vencimiento is None:
                 raise HTTPException(422, "El medicamento o perecible requiere fecha de vencimiento")
@@ -105,7 +108,7 @@ class InventoryService:
         purchase = CompraProveedor(proveedor_id=data.proveedor_id, usuario_id=user.id, sucursal_id=branch_id(self.db), documento=data.documento, total=total.quantize(Decimal("0.01")), detalles=data.model_dump(mode="json")["detalles"])
         self.db.add(purchase); self.db.flush()
         if total > 0:
-            self.db.add(Egreso(usuario_id=user.id, sucursal_id=branch_id(self.db), categoria="Mercadería", concepto=f"Compra {data.documento}", monto=purchase.total, fecha=dt.date.today(), compra_id=purchase.id))
+            self.db.add(Egreso(usuario_id=user.id, sucursal_id=branch_id(self.db), categoria="Mercadería", concepto=f"Compra {data.documento}", monto=purchase.total, fecha=today, compra_id=purchase.id))
         self.db.commit()
         return self.receipt_data(purchase)
 
@@ -114,8 +117,10 @@ class InventoryService:
         actor = self.db.get(Usuario, purchase.usuario_id)
         return {**row_data(purchase), "documento": purchase.documento, "proveedor_nombre": supplier.razon_social, "usuario_nombre": actor.nombre}
 
-    def receipts(self):
-        rows = self.db.scalars(select(CompraProveedor).order_by(CompraProveedor.id.desc())).all()
+    def receipts(self, *, pagination=None, response=None):
+        statement = select(CompraProveedor).where(CompraProveedor.sucursal_id == branch_id(self.db)).order_by(CompraProveedor.id.desc())
+        result = select_page(self.db, statement, pagination, response).scalars() if pagination else self.db.scalars(statement)
+        rows = result.all()
         return [self.receipt_data(row) for row in rows]
 
     def reverse_sale(self, order, actor):

@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
-from check_five_stories_ui import ASSETS, Handler, MODULES, PRODUCT, WEIGHT
+from check_five_stories_ui import ASSETS, Handler, MODULES, PRODUCT, WEIGHT, product_summary
 
 
 def run():
@@ -42,6 +42,8 @@ def run():
                     request = route.request
                     if request.resource_type not in {"xhr", "fetch"}:
                         route.continue_(); return
+                    if urlsplit(request.url).hostname not in {"localhost", "127.0.0.1"}:
+                        route.fulfill(status=204); return
                     url = urlsplit(request.url)
                     path = url.path
                     calls.append((request.method, path, parse_qs(url.query), request.post_data))
@@ -50,6 +52,8 @@ def run():
                         data = {"id": 4 if state["role"] == "administrador" else 1, "nombre": "Administración" if state["role"] == "administrador" else "María Pérez", "correo": "user@example.com", "tipo": state["role"], "activo": True, "sucursal_id": 1}
                     elif path == "/auth/me/permisos":
                         data = [{"modulo": module, "puede_ver": True, "puede_crear": state["can_create"], "puede_editar": True, "puede_eliminar": True, "puede_aprobar": True} for module in MODULES]
+                    elif path == "/publico/contacto":
+                        data = {"telefono": "999888777", "whatsapp": "51999888777", "modo_whatsapp": "manual"}
                     elif path == "/admin/operaciones/dashboard":
                         extra = 3 if state["expense"] else 0
                         data = {"desde": parse_qs(url.query)["desde"][0], "hasta": parse_qs(url.query)["hasta"][0], "ventas": "60.00", "cantidad_ventas": 2, "citas_por_estado": {"atendida": 1, "cancelada": 1}, "ordenes_pendientes": 0, "saldo_pendiente": 0, "pagos_por_validar": 0, "pagos_web_por_validar": 0, "stock_bajo": [], "productos_mas_vendidos": [{"id": 1, "nombre": "Medicina", "cantidad": "2.500"}], "servicios_mas_solicitados": [{"id": 1, "nombre": "Consulta", "cantidad": 2}], "servicios_mas_atendidos": [{"id": 1, "nombre": "Consulta", "cantidad": 1}], "finanzas": {"cobros": 50, "egresos": 7 + extra, "resultado": 43 - extra, "criterio": "Cobros efectivos y egresos registrados"}}
@@ -67,6 +71,8 @@ def run():
                         data = {"id": 1, "leida": True}
                     elif path in {"/admin/productos", "/admin/inventario"}:
                         data = [PRODUCT, WEIGHT]
+                    elif path in {"/admin/productos/resumen", "/admin/inventario/resumen"}:
+                        data = product_summary([PRODUCT, WEIGHT])
                     elif path == "/admin/categorias":
                         data = [{"id": 1, "nombre": "Medicamentos", "productos": 2}]
                     elif path == "/admin/configuracion":

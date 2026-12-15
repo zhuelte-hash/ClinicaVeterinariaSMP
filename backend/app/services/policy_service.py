@@ -1,10 +1,8 @@
 import datetime as dt
-from zoneinfo import ZoneInfo
 
 from app.models.operations import PoliticaClinica
 from app.schemas.operations import ClinicPolicy
-
-ZONE = ZoneInfo("America/Lima")
+from app.services.business_time import ZONE
 
 
 class PolicyService:

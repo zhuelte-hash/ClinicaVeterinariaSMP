@@ -140,7 +140,7 @@ def test_branches_crud_duplicate_deactivation_and_read_only(operations):
 def test_staff_assignment_scopes_lists_validates_branch_and_preserves_open_work(operations):
     http, db, headers, *_ = operations
     db.add(Sucursal(id=2, nombre="Segunda")); db.commit()
-    payload = {"nombre": "Nuevo cajero", "correo": "newcash@example.test", "contrasena": "ClaveSegura123", "tipo": "cajero", "sucursal_id": 2}
+    payload = {"nombre": "Nuevo cajero", "correo": "newcash@example.com", "contrasena": "ClaveSegura123", "tipo": "cajero", "sucursal_id": 2}
     created = http.post("/usuarios", headers=headers[4], json=payload)
     assert created.status_code == 201, created.text
     user_id = created.json()["id"]
@@ -235,10 +235,11 @@ def test_laboratory_written_and_attached_results_notify_without_exposing_clinica
     row, = messages(db, "laboratorio")
     assert "confidencial" not in row.contenido
     # El archivo solo se sirve mediante enlace privado autenticado; no se adjunta al aviso.
-    from pathlib import Path
-    original_write = Path.write_bytes
-    monkeypatch.setattr(Path, "write_bytes", lambda path, content: original_write(tmp_path / path.name, content))
-    uploaded = http.post(f"/portal/veterinario/atenciones/{process}/imagenes?tipo_examen=Laboratorio&fecha_estudio=2026-11-19", headers=headers[2], files={"archivo": ("resultado.pdf", b"%PDF-1.4 prueba", "application/pdf")})
+    from app.routers import appointments
+    from app.services.document_service import make_pdf
+    monkeypatch.setattr(appointments, "CLINICAL_FILES_DIR", tmp_path)
+    document = make_pdf("Laboratorio de prueba", ["Resultado de prueba"], [])
+    uploaded = http.post(f"/portal/veterinario/atenciones/{process}/imagenes?tipo_examen=Laboratorio&fecha_estudio=2026-11-19", headers=headers[2], files={"archivo": ("resultado.pdf", document, "application/pdf")})
     assert uploaded.status_code == 200, uploaded.text
     assert len(messages(db, "laboratorio")) == 2
     assert all(item.documento is None for item in messages(db, "laboratorio"))

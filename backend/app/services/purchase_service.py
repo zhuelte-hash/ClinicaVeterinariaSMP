@@ -1,14 +1,10 @@
 import datetime
 import hashlib
 import secrets
-import warnings
 from decimal import Decimal
-from io import BytesIO
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
-from PIL import Image
-from pypdf import PdfReader
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -18,8 +14,9 @@ from app.models.purchase import PedidoWeb, DetallePedidoWeb
 from app.models.user import TipoUsuario
 from app.schemas.cashier import VentaCreate
 from app.services.cashier_service import CashierService, CajaNoAbiertaError, ProductoNoDisponibleError, StockInsuficienteError, VentaInvalidaError
+from app.services.file_validation_service import MAX_IMAGE_BYTES, validate_file
 
-MAX_PROOF_BYTES = 5 * 1024 * 1024
+MAX_PROOF_BYTES = MAX_IMAGE_BYTES
 
 
 def payment_config(db=None):
@@ -43,30 +40,7 @@ def payment_config(db=None):
 
 
 def validate_proof(content):
-    if not content or len(content) > MAX_PROOF_BYTES:
-        raise HTTPException(422, "El comprobante debe contener entre 1 byte y 5 MB")
-    try:
-        if content.startswith(b"%PDF-"):
-            reader = PdfReader(BytesIO(content), strict=True)
-            if reader.is_encrypted or not reader.pages:
-                raise ValueError("PDF protegido o vacío")
-            # No se aceptan documentos con contenido activo o adjuntos ejecutables.
-            for value in reader.trailer["/Root"].keys():
-                if value in ("/OpenAction", "/AA", "/Names"):
-                    raise ValueError("PDF con contenido activo")
-            for page in reader.pages:
-                if page.get("/AA") or page.get("/Annots"):
-                    raise ValueError("PDF con acciones o anotaciones")
-            return "application/pdf", "pdf"
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(BytesIO(content)) as image:
-                if image.format not in ("JPEG", "PNG"):
-                    raise ValueError("Formato no admitido")
-                image.verify()
-                return ("image/jpeg", "jpg") if image.format == "JPEG" else ("image/png", "png")
-    except Exception as exc:
-        raise HTTPException(422, "Comprobante inválido: utiliza una imagen JPG/PNG o un PDF sin contenido activo") from exc
+    return validate_file(content, max_bytes=MAX_PROOF_BYTES, allowed=("JPEG", "PNG", "PDF"))
 
 
 class PurchaseService:

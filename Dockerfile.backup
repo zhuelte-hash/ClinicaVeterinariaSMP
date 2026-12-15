@@ -1,0 +1,14 @@
+FROM postgres:15-alpine
+RUN apk add --no-cache python3 restic \
+    && addgroup -g 10001 clinic \
+    && adduser -D -u 10001 -G clinic clinic \
+    && mkdir /work /state /repository \
+    && chown clinic:clinic /work /state /repository
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    RESTIC_CACHE_DIR=/state/cache \
+    PGCONNECT_TIMEOUT=5
+COPY backend/app/tasks/backup_runner.py /opt/backup_runner.py
+USER clinic
+ENTRYPOINT ["python3", "/opt/backup_runner.py"]
+CMD ["daemon"]

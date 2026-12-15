@@ -3,12 +3,13 @@
 <section class="admin-card mb-6 grid gap-4 p-5" aria-labelledby="kardex-title">
   <h2 id="kardex-title" class="text-xl font-bold">Kardex por producto</h2>
   <form class="grid gap-3 sm:grid-cols-4" (ngSubmit)="loadKardex()">
-    <label>Producto del Kardex<select class="admin-input" name="kardexProduct" [(ngModel)]="kardexProduct" (ngModelChange)="loadKardex()"><option [ngValue]="0">Selecciona</option>@for (product of products(); track product.id) { <option [ngValue]="product.id">{{ product.nombre }} · {{ product.unidad_medida }}</option> }</select></label>
+    <label>Producto del Kardex<select class="admin-input" name="kardexProduct" [(ngModel)]="kardexProduct" (ngModelChange)="loadKardex()"><option [ngValue]="0">Selecciona</option>@for (product of kardexOptions(); track product.id) { <option [ngValue]="product.id">{{ product.nombre }} · {{ product.unidad_medida }}</option> }</select></label>
     <label>Desde<input type="date" class="admin-input" name="kardexStart" [(ngModel)]="kardexStart"></label><label>Hasta<input type="date" class="admin-input" name="kardexEnd" [(ngModel)]="kardexEnd"></label>
     <label>Movimiento<select class="admin-input" name="kardexKind" [(ngModel)]="kardexKind"><option value="">Todos</option>@for (kind of ['ingreso', 'compra', 'venta', 'ajuste', 'devolucion']; track kind) { <option [value]="kind">{{ kind }}</option> }</select></label>
     <button class="admin-secondary" [disabled]="!kardexProduct || kardexLoading()">Consultar Kardex</button>
   </form>
   <p class="text-sm text-slate-500">Fechas inclusivas en Perú. Los saldos corresponden al movimiento original, aunque se filtre. Los movimientos históricos anteriores a la trazabilidad no se reconstruyen artificialmente.</p>
+  <p class="text-sm text-slate-500">Para localizar otro producto del Kardex, usa el buscador y la paginación del inventario. Se conserva el producto seleccionado.</p>
   @if (kardexError()) { <p role="alert" class="text-rose-700">{{ kardexError() }}</p> }
   @if (kardexLoading()) { <p role="status">Consultando movimientos…</p> }
   <div class="overflow-x-auto"><table class="admin-table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Lote</th><th>Entrada / salida</th><th>Saldo anterior</th><th>Saldo nuevo</th><th>Responsable</th><th>Motivo / referencia</th></tr></thead><tbody>
@@ -20,12 +21,12 @@
 <div class="mb-5 grid gap-4 sm:grid-cols-3">
   <div class="admin-card p-4"><p class="text-xs font-bold text-slate-400">EXISTENCIAS POR UNIDAD</p><b class="mt-1 block text-2xl">{{ units() }}</b></div>
   <div class="admin-card p-4"><p class="text-xs font-bold text-slate-400">BAJO STOCK</p><b class="mt-1 block text-2xl text-rose-600">{{ lowCount() }}</b></div>
-  <div class="admin-card p-4"><p class="text-xs font-bold text-slate-400">PRODUCTOS ACTIVOS</p><b class="mt-1 block text-2xl">{{ products().length }}</b></div>
+  <div class="admin-card p-4"><p class="text-xs font-bold text-slate-400">PRODUCTOS ACTIVOS</p><b class="mt-1 block text-2xl">{{ summary()?.total ?? 0 }}</b></div>
 </div>
 <div class="admin-card mb-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-  <input class="admin-input sm:max-w-sm" placeholder="Buscar producto o SKU" [ngModel]="query()" (ngModelChange)="query.set($event)">
-  <label class="flex items-center gap-2 text-sm font-semibold text-slate-600"><input type="checkbox" [ngModel]="onlyLow()" (ngModelChange)="onlyLow.set($event)"> Solo bajo stock</label>
-  <button type="button" class="admin-secondary" (click)="load()">Actualizar</button>
+  <input class="admin-input sm:max-w-sm" maxlength="200" placeholder="Buscar producto o SKU" [ngModel]="query()" (ngModelChange)="query.set($event); load(1)">
+  <label class="flex items-center gap-2 text-sm font-semibold text-slate-600"><input type="checkbox" [ngModel]="onlyLow()" (ngModelChange)="onlyLow.set($event); load(1)"> Solo bajo stock</label>
+  <button type="button" class="admin-secondary" (click)="load(); loadAdjustments()">Actualizar</button>
 </div>
 <div class="admin-card overflow-x-auto">
   @if (loading()) { <p class="p-10 text-center text-slate-500">Cargando inventario...</p> }
@@ -34,5 +35,6 @@
     @empty { <tr><td colspan="6" class="p-8 text-center text-slate-500">No hay productos con esos filtros.</td></tr> }
   </tbody></table> }
 </div>
-<section class="admin-card mt-6 overflow-x-auto"><h2 class="p-5 text-lg font-bold">Historial de ajustes manuales</h2><table class="admin-table"><thead><tr><th>Fecha</th><th>Producto</th><th>Anterior</th><th>Nueva</th><th>Responsable</th><th>Motivo</th></tr></thead><tbody>@for (entry of adjustments(); track entry.id) { <tr><td>{{ entry.fecha }}</td><td>{{ entry.producto_nombre }}</td><td>{{ entry.cantidad_anterior }}</td><td>{{ entry.cantidad_nueva }}</td><td>{{ entry.usuario_nombre }}</td><td>{{ entry.motivo }}</td></tr> } @empty { <tr><td colspan="6">Todavía no se registraron ajustes.</td></tr> }</tbody></table></section>
+<admin-pagination label="Paginación de inventario" [page]="page()" [total]="total()" [busy]="loading()" (pageChange)="load($event)" />
+<section class="admin-card mt-6 overflow-x-auto"><h2 class="p-5 text-lg font-bold">Historial de ajustes manuales</h2><table class="admin-table"><thead><tr><th>Fecha</th><th>Producto</th><th>Anterior</th><th>Nueva</th><th>Responsable</th><th>Motivo</th></tr></thead><tbody>@for (entry of adjustments(); track entry.id) { <tr><td>{{ entry.fecha }}</td><td>{{ entry.producto_nombre }}</td><td>{{ entry.cantidad_anterior }}</td><td>{{ entry.cantidad_nueva }}</td><td>{{ entry.usuario_nombre }}</td><td>{{ entry.motivo }}</td></tr> } @empty { <tr><td colspan="6">Todavía no se registraron ajustes.</td></tr> }</tbody></table><admin-pagination label="Paginación de ajustes" [page]="adjustmentPage()" [total]="adjustmentTotal()" [busy]="adjustmentLoading()" (pageChange)="loadAdjustments($event)" /></section>
 @if (editing(); as item) { <div class="admin-modal" (click)="!saving() && editing.set(null)"><form class="admin-modal-panel" (ngSubmit)="save()" (click)="$event.stopPropagation()"><h2 class="text-xl font-bold">Ajustar existencia</h2><p class="mt-1 text-sm text-slate-500">{{ item.nombre }} · {{ item.sku }} · Actual: {{ item.stock_actual }} {{ item.unidad_medida }}</p><label class="mt-5 block"><span class="admin-label">Nueva cantidad ({{ item.unidad_medida }})</span><input class="admin-input" type="number" min="0" [step]="item.fraccionable ? 0.001 : 1" name="stock" [(ngModel)]="stock" required></label><label class="mt-4 block"><span class="admin-label">Motivo obligatorio</span><textarea class="admin-input" name="motivo-ajuste" [(ngModel)]="reason" required minlength="3" maxlength="500" rows="3" placeholder="Merma, conteo físico u otro motivo"></textarea></label>@if (error()) { <p class="mt-3 text-rose-700" role="alert">{{ error() }}</p> }<div class="mt-5 flex justify-end gap-2"><button type="button" class="admin-secondary" [disabled]="saving()" (click)="editing.set(null)">Cancelar</button><button class="admin-primary" [disabled]="saving() || reason.trim().length < 3">{{ saving() ? 'Guardando...' : 'Actualizar y registrar ajuste' }}</button></div></form></div> }

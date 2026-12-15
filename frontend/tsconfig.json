@@ -1,5 +1,6 @@
 {
   "compileOnSave": false,
+  "exclude": ["tests", "playwright.config.ts", "node_modules"],
   "compilerOptions": {
     "baseUrl": "./",
     "outDir": "./dist/out-tsc",

@@ -10,6 +10,7 @@ from pydantic import (
 )
 
 from app.models.user import TipoUsuario
+from app.schemas.validation import NormalizedEmail, OptionalPhone, Password, PersonName, Phone
 
 
 class UsuarioBase(BaseModel):
@@ -32,12 +33,19 @@ class UsuarioBase(BaseModel):
 
 
 class UsuarioCreate(UsuarioBase):
-    contrasena: str = Field(min_length=8, max_length=72)
-    telefono: str | None = Field(default=None, max_length=30)
+    nombre: PersonName
+    correo: NormalizedEmail
+    contrasena: Password
+    telefono: OptionalPhone = None
     direccion: str | None = Field(default=None, max_length=255)
     colegiatura: str | None = Field(default=None, max_length=50)
     especialidad: str | None = Field(default=None, max_length=100)
     sucursal_id: int = Field(default=1, ge=1)
+
+    @field_validator("colegiatura", "especialidad", "direccion", mode="before")
+    @classmethod
+    def strip_profile(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def validate_veterinarian_profile(self) -> Self:
@@ -47,25 +55,32 @@ class UsuarioCreate(UsuarioBase):
 
 
 class UsuarioUpdate(BaseModel):
-    nombre: str | None = Field(default=None, min_length=2, max_length=150)
-    correo: EmailStr | None = None
-    contrasena: str | None = Field(default=None, min_length=8, max_length=72)
+    nombre: PersonName | None = None
+    correo: NormalizedEmail | None = None
+    contrasena: Password | None = None
     tipo: TipoUsuario | None = None
-    telefono: str | None = Field(default=None, max_length=30)
+    telefono: OptionalPhone = None
     direccion: str | None = Field(default=None, max_length=255)
     colegiatura: str | None = Field(default=None, max_length=50)
     especialidad: str | None = Field(default=None, max_length=100)
     sucursal_id: int | None = Field(default=None, ge=1)
 
-    @field_validator("nombre")
-    @classmethod
-    def normalizar_nombre(cls, value: str | None) -> str | None:
-        return " ".join(value.split()) if value is not None else None
-
     @field_validator("correo")
     @classmethod
     def normalizar_correo(cls, value: EmailStr | None) -> str | None:
         return str(value).lower() if value is not None else None
+
+    @field_validator("colegiatura", "especialidad", "direccion", mode="before")
+    @classmethod
+    def strip_profile(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("colegiatura")
+    @classmethod
+    def nonempty_license(cls, value):
+        if not value:
+            raise ValueError("La colegiatura no puede estar vacía")
+        return value
 
     @model_validator(mode="after")
     def rechazar_nulos_explicitos(self) -> Self:
@@ -89,57 +104,21 @@ class UsuarioRead(UsuarioBase):
 
 
 class UsuarioLogin(BaseModel):
-    correo: EmailStr
+    correo: NormalizedEmail
     contrasena: str
 
 
 class VeterinarianClientCreate(BaseModel):
-    nombre: str = Field(min_length=2, max_length=150)
-    correo: EmailStr
-    contrasena: str | None = Field(default=None, min_length=8, max_length=72)
-    telefono: str = Field(min_length=9, max_length=30)
+    nombre: PersonName
+    correo: NormalizedEmail
+    contrasena: Password | None = None
+    telefono: Phone
     direccion: str | None = Field(default=None, max_length=255)
-
-    @field_validator("nombre")
-    @classmethod
-    def normalizar_nombre(cls, value: str) -> str:
-        return " ".join(value.split())
-
-    @field_validator("correo")
-    @classmethod
-    def normalizar_correo(cls, value: EmailStr) -> str:
-        return str(value).strip().lower()
-
-    @field_validator("telefono")
-    @classmethod
-    def validar_telefono_whatsapp(cls, value: str) -> str:
-        normalized = "".join(char for char in value if char.isdigit())
-        if len(normalized) < 9:
-            raise ValueError("Registra un número de WhatsApp válido")
-        return normalized
 
 
 class VeterinarianClientUpdate(BaseModel):
-    nombre: str = Field(min_length=2, max_length=150)
-    correo: EmailStr
-    contrasena: str | None = Field(default=None, min_length=8, max_length=72)
-    telefono: str = Field(min_length=9, max_length=30)
+    nombre: PersonName
+    correo: NormalizedEmail
+    contrasena: Password | None = None
+    telefono: Phone
     direccion: str = Field(default="", max_length=255)
-
-    @field_validator("nombre")
-    @classmethod
-    def normalizar_nombre(cls, value: str) -> str:
-        return " ".join(value.split())
-
-    @field_validator("correo")
-    @classmethod
-    def normalizar_correo(cls, value: EmailStr) -> str:
-        return str(value).strip().lower()
-
-    @field_validator("telefono")
-    @classmethod
-    def validar_telefono_whatsapp(cls, value: str) -> str:
-        normalized = "".join(char for char in value if char.isdigit())
-        if len(normalized) < 9:
-            raise ValueError("Registra un número de WhatsApp válido")
-        return normalized

@@ -46,6 +46,7 @@ def main() -> int:
         "TEST_POSTGRES_PORT": str(args.port),
         "SECRET_KEY": "clinica-postgres-integration-tests-only",
         "DEBUG": "false",
+        "APP_ENV": "test",
         "PURCHASE_DELIVERY_COST": "10.00",
     })
     try:

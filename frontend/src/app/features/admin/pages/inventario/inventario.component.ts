@@ -3,12 +3,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
 import { NoticeService } from '../../../../core/services/notice.service';
-import { AdminApiService, AdminProduct, InventoryAdjustment } from '../../services/admin-api.service';
+import { AdminApiService, AdminProduct, InventoryAdjustment, ProductSummary } from '../../services/admin-api.service';
 import { PageHeaderComponent } from '../../shared/page-header.component';
 import { InventoryMovement, OperationsApiService, operationError } from '../../services/operations-api.service';
 import { InventoryValuationComponent } from './inventory-valuation.component';
+import { PaginationComponent } from '../../shared/pagination.component';
 
-@Component({ selector: 'app-admin-inventario', standalone: true, imports: [FormsModule, PageHeaderComponent, InventoryValuationComponent], templateUrl: './inventario.component.html', styleUrl: '../../shared/admin-ui.css' })
+@Component({ selector: 'app-admin-inventario', standalone: true, imports: [FormsModule, PageHeaderComponent, InventoryValuationComponent, PaginationComponent], templateUrl: './inventario.component.html', styleUrl: '../../shared/admin-ui.css' })
 export class InventarioComponent {
   private readonly api = inject(AdminApiService);
   private readonly operations = inject(OperationsApiService);
@@ -25,29 +26,34 @@ export class InventarioComponent {
   stock = 0;
   reason = '';
   readonly adjustments = signal<InventoryAdjustment[]>([]);
-  readonly items = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    return this.products().filter((item) =>
-      (!q || `${item.nombre} ${item.sku}`.toLowerCase().includes(q))
-      && (!this.onlyLow() || item.stock_actual <= item.stock_minimo));
-  });
-  readonly lowCount = computed(() => this.products().filter((item) => item.stock_actual <= item.stock_minimo).length);
-  readonly units = computed(() => {
-    const totals = new Map<string, number>();
-    for (const item of this.products()) totals.set(item.unidad_medida, (totals.get(item.unidad_medida) ?? 0) + item.stock_actual);
-    return [...totals].map(([unit, total]) => `${total.toLocaleString('es-PE', { maximumFractionDigits: 3 })} ${unit}`).join(' · ') || 'Sin existencias';
-  });
+  readonly page = signal(1); readonly total = signal(0);
+  readonly adjustmentPage = signal(1); readonly adjustmentTotal = signal(0); readonly adjustmentLoading = signal(false);
+  readonly summary = signal<ProductSummary | null>(null);
+  readonly kardexSelected = signal<AdminProduct | null>(null);
+  readonly kardexOptions = computed(() => { const selected = this.kardexSelected(); return selected && !this.products().some(p => p.id === selected.id) ? [selected, ...this.products()] : this.products(); });
+  private loadVersion = 0; private adjustmentVersion = 0;
+  readonly items = computed(() => this.products());
+  readonly lowCount = computed(() => this.summary()?.bajo_stock ?? 0);
+  readonly units = computed(() => this.summary()?.unidades.map(row => `${Number(row.cantidad).toLocaleString('es-PE', { maximumFractionDigits: 3 })} ${row.unidad}`).join(' · ') || 'Sin existencias');
 
-  constructor() { this.load(); }
-  load(): void {
-    this.loading.set(true);
-    forkJoin({ products: this.api.getInventory(), adjustments: this.api.getStockAdjustments() }).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: ({ products, adjustments }) => { this.products.set(products); this.adjustments.set(adjustments); this.error.set(''); },
-      error: (error: unknown) => this.error.set(this.errorText(error)),
+  constructor() { this.load(); this.loadAdjustments(); }
+  load(page = this.page()): void {
+    const version = ++this.loadVersion; this.loading.set(true);
+    forkJoin({ products: this.api.getInventoryPage(page, this.query(), this.onlyLow()), summary: this.api.getProductSummary(true) }).pipe(finalize(() => { if (version === this.loadVersion) this.loading.set(false); })).subscribe({
+      next: ({ products, summary }) => { if (version !== this.loadVersion) return; this.page.set(page); this.total.set(products.total); this.products.set(products.items); this.summary.set(summary); this.error.set(''); },
+      error: (error: unknown) => { if (version === this.loadVersion) this.error.set(this.errorText(error)); },
+    });
+  }
+  loadAdjustments(page = this.adjustmentPage()): void {
+    const version = ++this.adjustmentVersion; this.adjustmentLoading.set(true);
+    this.api.getStockAdjustmentsPage(page).pipe(finalize(() => { if (version === this.adjustmentVersion) this.adjustmentLoading.set(false); })).subscribe({
+      next: result => { if (version !== this.adjustmentVersion) return; this.adjustments.set(result.items); this.adjustmentPage.set(page); this.adjustmentTotal.set(result.total); },
+      error: error => { if (version === this.adjustmentVersion) this.error.set(this.errorText(error)); },
     });
   }
   edit(item: AdminProduct): void { this.editing.set(item); this.stock = item.stock_actual; this.reason = ''; this.error.set(''); }
   loadKardex(): void {
+    this.kardexSelected.set(this.kardexOptions().find(p => p.id === this.kardexProduct) ?? null);
     const version = ++this.kardexVersion;
     this.movements.set([]); this.kardexError.set('');
     if (!this.kardexProduct) { this.kardexLoading.set(false); return; }
@@ -74,6 +80,7 @@ export class InventarioComponent {
         this.editing.set(null);
         this.notice.show('Existencia actualizada');
         this.load();
+        this.loadAdjustments(1);
       },
       error: (error: unknown) => this.error.set(this.errorText(error)),
     });

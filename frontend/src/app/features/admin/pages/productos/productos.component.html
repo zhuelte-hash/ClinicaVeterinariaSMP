@@ -1,11 +1,11 @@
 <admin-page-header title="Productos" description="Estos son los mismos productos publicados en la web y controlados desde inventario." action="Agregar producto" (actionClick)="create()" />
 @if (error()) { <p class="mb-4 rounded-xl bg-rose-50 p-4 font-semibold text-rose-700">{{ error() }}</p> }
 <div class="admin-card mb-4 flex flex-col gap-3 p-4 sm:flex-row">
-  <input class="admin-input sm:max-w-sm" placeholder="Buscar por nombre, SKU o categoría" [ngModel]="query()" (ngModelChange)="query.set($event)">
-  <select class="admin-input sm:max-w-60" [ngModel]="category()" (ngModelChange)="category.set($event)"><option value="">Todas las categorías</option>@for (item of categories(); track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select>
+  <input class="admin-input sm:max-w-sm" maxlength="200" placeholder="Buscar por nombre, SKU o categoría" [ngModel]="query()" (ngModelChange)="query.set($event); load(1)">
+  <select class="admin-input sm:max-w-60" aria-label="Filtrar categoría" [ngModel]="category()" (ngModelChange)="category.set($event); load(1)"><option value="">Todas las categorías</option>@for (item of categories(); track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select>
   <button type="button" class="admin-secondary" (click)="load()">Actualizar</button>
 </div>
-<label class="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-600"><input type="checkbox" [ngModel]="onlyMissingPhotos()" (ngModelChange)="onlyMissingPhotos.set($event)"> Solo productos con foto pendiente ({{ missingPhotoCount() }})</label>
+<label class="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-600"><input type="checkbox" [ngModel]="onlyMissingPhotos()" (ngModelChange)="onlyMissingPhotos.set($event); load(1)"> Solo productos sin foto asignada</label>
 <section class="admin-card mb-4 p-4" aria-labelledby="product-image-urls-title">
   <h2 id="product-image-urls-title" class="font-bold text-slate-800">Ingresar imágenes por URL</h2>
   <p class="mt-1 text-sm text-slate-500">Pega el enlace directo de la imagen junto al producto y pulsa Guardar imagen. Puedes buscar por nombre o SKU y filtrar las fotos pendientes.</p>
@@ -30,6 +30,7 @@
     @empty { <tr><td colspan="7" class="p-8 text-center text-slate-500">No se encontraron productos activos.</td></tr> }
   </tbody></table> }
 </div>
+<admin-pagination label="Paginación de productos" [page]="page()" [total]="total()" [busy]="loading()" (pageChange)="load($event)" />
 @if (modalOpen()) {
   <div class="admin-modal" (click)="closeForm()">
     <form class="admin-modal-panel !max-w-2xl space-y-5" #productForm="ngForm" (ngSubmit)="productForm.valid && save()" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="product-form-title" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">

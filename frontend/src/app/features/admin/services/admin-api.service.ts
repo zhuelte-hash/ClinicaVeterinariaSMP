@@ -4,11 +4,13 @@ import { Observable, Subject, map, tap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { VeterinarianClinicalRecord } from '../../veterinarian/veterinarian.models';
 import { AttendanceContext } from '../../messaging/manual-messaging.models';
+import { PAGE_SIZE, readPage } from '../../../core/utils/pagination';
 
 export interface AdminProduct { id: number; sku: string; nombre: string; precio_venta: number | null; stock_actual: number; stock_minimo: number; activo: boolean; imagen_url: string; categoria_id: number; categoria_nombre: string; proveedor_id: number | null; descripcion: string | null; especies: string[]; unidad_medida: string; fraccionable: boolean; requiere_vencimiento: boolean; costo_unitario: number; marca?: string | null; presentacion?: string | null; subcategoria?: string | null; es_demostracion?: boolean; catalogo_origen?: { precio_compra?: string | null; tipo_precio_compra?: string; stock_inicial?: number; stock_demostracion?: boolean; fecha_vencimiento?: string | null; vencimiento_ficticio?: boolean; fecha_consulta?: string } | null; }
 export interface AdminClient { id: number; nombre: string; correo: string; telefono: string | null; direccion: string | null; mascotas: number; citas: number; ultima_cita: string | null; }
 export interface CatalogOption { id: number; nombre: string; }
 export interface ProductCatalog { categorias: CatalogOption[]; proveedores: CatalogOption[]; }
+export interface ProductSummary { total: number; bajo_stock: number; unidades: { unidad: string; cantidad: number | string }[]; productos_bajo_stock: AdminProduct[]; mayor_stock: AdminProduct[]; }
 export interface AdminCategory { id: number; nombre: string; productos: number; }
 export interface ProductCreate { categoria_id: number; proveedor_id: number | null; sku: string; nombre: string; precio_venta: number | null; stock_actual: number; stock_minimo: number; imagen_url: string; descripcion?: string | null; especies?: string[]; unidad_medida?: string; fraccionable?: boolean; requiere_vencimiento?: boolean; costo_unitario?: number; marca?: string | null; presentacion?: string | null; subcategoria?: string | null; }
 export interface AdminAppointment { id: number; fecha_hora_programada: string; fecha_hora_fin_programada: string; estado: string; cliente_nombre: string; mascota_nombre: string; servicio_nombre: string; veterinario_id: number | null; veterinario_nombre: string | null; nota_coordinacion: string | null; es_urgente: boolean; asistencia_confirmada_en?: string | null; }
@@ -36,6 +38,12 @@ export class AdminApiService {
   readonly notificationChanges = new Subject<void>();
   private normalizeProduct(product: AdminProduct): AdminProduct { return { ...product, precio_venta: product.precio_venta === null ? null : Number(product.precio_venta), costo_unitario: Number(product.costo_unitario) }; }
   getProducts(): Observable<AdminProduct[]> { return this.http.get<AdminProduct[]>(`${this.baseUrl}/productos`).pipe(map((items) => items.map((item) => this.normalizeProduct(item)))); }
+  getProductsPage(page = 1, q = '', category = '', missingPhoto = false) {
+    return this.http.get<AdminProduct[]>(`${this.baseUrl}/productos`, { observe: 'response', params: {
+      pagina: page, tamano_pagina: PAGE_SIZE, q, ...(category ? { categoria_id: category } : {}), sin_foto: missingPhoto,
+    } }).pipe(map(response => { const result = readPage(response, page); return { ...result, items: result.items.map(item => this.normalizeProduct(item)) }; }));
+  }
+  getProductSummary(inventory = false) { return this.http.get<ProductSummary>(`${this.baseUrl}/${inventory ? 'inventario' : 'productos'}/resumen`); }
   getProductCatalog(): Observable<ProductCatalog> { return this.http.get<ProductCatalog>(`${this.baseUrl}/productos/catalogo`); }
   getCategories(): Observable<AdminCategory[]> { return this.http.get<AdminCategory[]>(`${this.baseUrl}/categorias`); }
   createCategory(nombre: string): Observable<AdminCategory> { return this.http.post<AdminCategory>(`${this.baseUrl}/categorias`, { nombre }); }
@@ -44,9 +52,17 @@ export class AdminApiService {
   createProduct(data: ProductCreate): Observable<AdminProduct> { return this.http.post<AdminProduct>(`${this.baseUrl}/productos`, data).pipe(map((item) => this.normalizeProduct(item))); }
   updateProduct(id: number, data: Partial<Omit<ProductCreate, 'stock_actual'>>): Observable<AdminProduct> { return this.http.patch<AdminProduct>(`${this.baseUrl}/productos/${id}`, data).pipe(map((item) => this.normalizeProduct(item))); }
   getInventory(): Observable<AdminProduct[]> { return this.http.get<AdminProduct[]>(`${this.baseUrl}/inventario`).pipe(map((items) => items.map((item) => this.normalizeProduct(item)))); }
+  getInventoryPage(page = 1, q = '', onlyLow = false) {
+    return this.http.get<AdminProduct[]>(`${this.baseUrl}/inventario`, { observe: 'response', params: {
+      pagina: page, tamano_pagina: PAGE_SIZE, q, solo_bajo_stock: onlyLow,
+    } }).pipe(map(response => { const result = readPage(response, page); return { ...result, items: result.items.map(item => this.normalizeProduct(item)) }; }));
+  }
   getClients(): Observable<AdminClient[]> { return this.http.get<AdminClient[]>(`${this.baseUrl}/clientes`); }
   updateStock(id: number, stock: number, previous: number, reason: string): Observable<AdminProduct> { return this.http.patch<AdminProduct>(`${this.baseUrl}/inventario/${id}`, { stock_actual: stock, stock_anterior: previous, motivo: reason }).pipe(map((item) => this.normalizeProduct(item))); }
   getStockAdjustments(): Observable<InventoryAdjustment[]> { return this.http.get<InventoryAdjustment[]>(`${this.baseUrl}/ajustes-inventario`); }
+  getStockAdjustmentsPage(page = 1) { return this.http.get<InventoryAdjustment[]>(`${this.baseUrl}/ajustes-inventario`, {
+    observe: 'response', params: { pagina: page, tamano_pagina: PAGE_SIZE },
+  }).pipe(map(response => readPage(response, page))); }
   getSuppliers(): Observable<Supplier[]> { return this.http.get<Supplier[]>(`${this.baseUrl}/proveedores`); }
   createSupplier(razon_social: string): Observable<Supplier> { return this.http.post<Supplier>(`${this.baseUrl}/proveedores`, { razon_social }); }
   updateSupplier(id: number, razon_social: string): Observable<Supplier> { return this.http.patch<Supplier>(`${this.baseUrl}/proveedores/${id}`, { razon_social }); }

@@ -6,7 +6,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import FileResponse
-from jose import JWTError, jwt
+import jwt
+from jwt import PyJWTError as JWTError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -57,7 +58,10 @@ def clinical_file(file_id: int, token: str, db: Db):
         filename = backend / "uploads" / "clinical" / name
     if not filename.is_file():
         raise HTTPException(404, "Archivo no disponible")
-    return FileResponse(filename, headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+    # También protege archivos antiguos cuya extensión/contenido no se validaron.
+    return FileResponse(filename, media_type="application/octet-stream", filename=name,
+                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+                                 "Content-Security-Policy": "sandbox; default-src 'none'"})
 
 
 @router.get("/portal/mascotas/{pet_id}/carnet")

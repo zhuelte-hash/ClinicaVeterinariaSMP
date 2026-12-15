@@ -1,13 +1,11 @@
 import datetime
 import secrets
-from io import BytesIO
 from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
-from PIL import Image, UnidentifiedImageError
 
 from app.database import get_db
 from app.models.clinic import ExamenMedicoAdjunto, FichaClinica, Mascota
@@ -21,6 +19,7 @@ from app.schemas.appointments import (
     AvailabilitySlot,
     ClinicalRecordCreate,
     ClinicalRecordRead,
+    ClinicalExamType,
     ClinicalResultsUpdate,
     AttentionStatusUpdate,
     DiagnosisCreate,
@@ -72,6 +71,7 @@ from app.services.appointment_service import (
     ScheduleBlockNotFoundError,
 )
 from app.services.user_service import CorreoDuplicadoError, UserService
+from app.services.file_validation_service import MAX_CLINICAL_BYTES, MAX_IMAGE_BYTES, prepare_image, read_upload_sync, validate_file
 
 router = APIRouter(prefix="/portal", tags=["Portal de clientes"])
 
@@ -80,6 +80,7 @@ CurrentClient = Annotated[Usuario, Depends(get_current_client_user)]
 CurrentVeterinarian = Annotated[Usuario, Depends(get_current_veterinarian_user)]
 CurrentUser = Annotated[Usuario, Depends(get_current_active_user)]
 PET_PHOTOS_DIR = Path(__file__).resolve().parents[2] / "uploads" / "pets"
+CLINICAL_FILES_DIR = Path(__file__).resolve().parents[2] / "clinical_private"
 
 
 @router.get("/mascotas", response_model=list[PetRead])
@@ -114,24 +115,14 @@ def update_pet(pet_id: int, data: PetUpdate, db: DbSession, user: CurrentUser):
 
 @router.post("/mascotas/{pet_id}/foto", response_model=PetRead)
 @router.post("/veterinario/mascotas/{pet_id}/foto", response_model=PetRead)
-async def upload_pet_photo(pet_id: int, db: DbSession, user: CurrentUser, archivo: UploadFile = File(...)):
+def upload_pet_photo(pet_id: int, db: DbSession, user: CurrentUser, archivo: UploadFile = File(...)):
     pet = _editable_pet(pet_id, db, user)
-    content = await archivo.read(5 * 1024 * 1024 + 1)
-    if archivo.content_type not in {"image/jpeg", "image/png", "image/webp"} or not content or len(content) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=422, detail="La foto debe ser JPG, PNG o WEBP y pesar hasta 5 MB")
-    try:
-        with Image.open(BytesIO(content)) as image:
-            if image.width * image.height > 20_000_000:
-                raise ValueError("Imagen demasiado grande")
-            image.thumbnail((1000, 1000))
-            result = BytesIO()
-            image.convert("RGB").save(result, format="JPEG", quality=85)
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
-        raise HTTPException(status_code=422, detail="El archivo no contiene una imagen válida") from exc
+    content = read_upload_sync(archivo, MAX_IMAGE_BYTES)
+    content, _media, _extension = prepare_image(content, thumbnail=(1000, 1000))
     directory = PET_PHOTOS_DIR
     directory.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid4().hex}.jpg"
-    (directory / filename).write_bytes(result.getvalue())
+    (directory / filename).write_bytes(content)
     pet.foto_url = f"/uploads/pets/{filename}"
     db.commit()
     db.refresh(pet)
@@ -617,33 +608,35 @@ def register_record_vaccine(process_id: int, db: DbSession, veterinarian: Curren
 
 
 @router.post("/veterinario/atenciones/{process_id}/imagenes", tags=["Portal veterinario"])
-async def upload_clinical_image(process_id: int, tipo_examen: str, fecha_estudio: datetime.date, db: DbSession, veterinarian: CurrentVeterinarian, archivo: UploadFile = File(...)):
-    if archivo.content_type not in {"image/jpeg", "image/png", "image/webp", "application/pdf"}:
-        raise HTTPException(status_code=415, detail="Solo se permiten imágenes JPG, PNG, WEBP o PDF")
+def upload_clinical_image(process_id: int, tipo_examen: Annotated[ClinicalExamType, Query()], fecha_estudio: datetime.date, db: DbSession, veterinarian: CurrentVeterinarian, archivo: UploadFile = File(...)):
     service = AppointmentService(db)
     process = service._owned_process(veterinarian.id, process_id)
     if process is None or process.proceso_medico is None:
         raise HTTPException(status_code=404, detail="Atención clínica no encontrada")
+    contents = read_upload_sync(archivo, MAX_CLINICAL_BYTES, status_code=413)
+    _media, suffix = validate_file(contents, max_bytes=MAX_CLINICAL_BYTES, allowed=("JPEG", "PNG", "WEBP", "PDF"))
     ficha = process.proceso_medico.ficha_clinica
     if ficha is None:
         ficha = FichaClinica(proceso_medico_id=process.proceso_medico.proceso_id)
         db.add(ficha)
         db.flush()
-    folder = Path(__file__).resolve().parents[2] / "clinical_private"
+    folder = CLINICAL_FILES_DIR
     folder.mkdir(parents=True, exist_ok=True)
-    suffix = Path(archivo.filename or "imagen").suffix.lower() or ".jpg"
-    filename = f"{uuid4().hex}{suffix}"
-    contents = await archivo.read(10 * 1024 * 1024 + 1)
-    if len(contents) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="La imagen no puede superar los 10 MB")
-    (folder / filename).write_bytes(contents)
+    filename = f"{uuid4().hex}.{suffix}"
+    path = folder / filename
+    path.write_bytes(contents)
     attachment = ExamenMedicoAdjunto(ficha_clinica_id=ficha.id, tipo_examen=tipo_examen, fecha_estudio=fecha_estudio, archivo_ruta=f"/uploads/clinical/{filename}")
-    db.add(attachment)
-    db.flush()
-    if "laborator" in tipo_examen.lower():
-        from app.services.automation_service import notify_result
-        notify_result(db, process, f"laboratorio:archivo:{attachment.id}")
-    db.commit()
+    try:
+        db.add(attachment)
+        db.flush()
+        if "laborator" in tipo_examen.lower():
+            from app.services.automation_service import notify_result
+            notify_result(db, process, f"laboratorio:archivo:{attachment.id}")
+        db.commit()
+    except Exception:
+        db.rollback()
+        path.unlink(missing_ok=True)
+        raise
     db.refresh(attachment)
     return {"id": attachment.id, "tipo_examen": attachment.tipo_examen, "archivo_ruta": attachment.archivo_ruta, "fecha_estudio": attachment.fecha_estudio}
 

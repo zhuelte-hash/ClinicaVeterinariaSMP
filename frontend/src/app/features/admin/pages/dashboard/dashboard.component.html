@@ -24,11 +24,11 @@
   @if (operationalError()) { <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-rose-50 p-4 text-sm text-rose-700" role="alert"><p>{{ operationalError() }}</p><button type="button" class="panel-link" (click)="load()">Reintentar</button></div> }
   @if (operationalLoading()) { <p class="mt-4 text-sm text-slate-500" role="status">Actualizando indicadores…</p> }
   <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5" [attr.aria-busy]="operationalLoading()">
-    <admin-stat-card label="Productos" [value]="catalogProducts().length.toString()" icon="products" change="Catálogo activo" />
+    <admin-stat-card label="Productos" [value]="(productSummary()?.total ?? 0).toString()" icon="products" change="Catálogo activo" />
     <admin-stat-card label="Categorías" [value]="categories().length.toString()" icon="categories" change="Catálogo organizado" />
     <admin-stat-card [label]="'Ventas de ' + periodLabel()" [value]="'S/ ' + todaySales().toLocaleString('es-PE', { minimumFractionDigits: 2 })" icon="sales" [change]="(overview()?.cantidad_ventas ?? 0) + ' ventas confirmadas'" />
     <admin-stat-card label="Citas de hoy" [value]="todayAppointments().length.toString()" icon="appointments" change="Agenda clínica" />
-    <admin-stat-card label="Stock bajo" [value]="lowStock().length.toString()" icon="alert" change="Requiere atención" [positive]="false" />
+    <admin-stat-card label="Stock bajo" [value]="(productSummary()?.bajo_stock ?? 0).toString()" icon="alert" change="Requiere atención" [positive]="false" />
   </div>
 
   @if (overview(); as data) {
