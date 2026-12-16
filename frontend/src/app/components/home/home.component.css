@@ -1,0 +1,41 @@
+:host { display: block; }
+.home-hero { overflow: hidden; background: radial-gradient(ellipse at 95% 10%, #cceef0, transparent 55%), #f1faf9; }
+.hero-layout { display: grid; align-items: center; gap: 3rem; padding-block: clamp(2.5rem, 6vw, 5rem); }
+.hero-copy { min-width: 0; }
+.hero-eyebrow { display: inline-flex; align-items: center; gap: .6rem; color: var(--brand-action); font-size: .8125rem; font-weight: 700; }
+.hero-eyebrow > span { width: .5rem; height: .5rem; border-radius: 50%; background: var(--brand-turquoise); }
+.hero-copy h1 { margin-top: 1.25rem; font-size: clamp(2.5rem, 5.2vw, 4.5rem); line-height: 1.12; font-weight: 800; letter-spacing: -.045em; color: var(--brand-ink); }
+.hero-copy h1 > span { color: var(--brand-action); }
+.hero-clinic { margin-top: 1.5rem; font-weight: 700; font-size: 1.0625rem; }
+.hero-description { max-width: 34rem; margin-top: .75rem; color: #526775; line-height: 1.8; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+.hero-actions a { min-height: 3rem; }
+.hero-location { display: flex; gap: .5rem; margin-top: 1.5rem; color: #526775; font-size: .8125rem; }
+.hero-visual { position: relative; min-width: 0; padding: 0 .5rem 1rem; }
+.hero-image { width: 100%; max-height: 31rem; aspect-ratio: 1.15; object-fit: cover; border-radius: 2rem 5rem 2rem 2rem; border: 6px solid white; box-shadow: 0 20px 50px rgb(0 126 138 / 12%); }
+.hero-note { position: absolute; bottom: 0; left: 0; display: flex; align-items: center; gap: .75rem; max-width: calc(100% - 1rem); padding: 1rem 1.25rem; border: 1px solid var(--site-border); border-radius: 1.2rem; background: white; box-shadow: var(--site-shadow); }
+.hero-note-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: .8rem; color: var(--brand-action); background: var(--brand-soft); }
+.hero-note strong, .hero-note div > span { display: block; }
+.hero-note strong { font-size: .875rem; }
+.hero-note div > span { margin-top: .15rem; color: #526775; font-size: .75rem; }
+.home-shortcuts { display: grid; gap: .75rem; padding-block: 1.5rem; }
+.home-shortcuts > a { display: flex; align-items: center; gap: .875rem; min-width: 0; padding: 1.1rem; border: 1px solid var(--site-border); border-radius: 1rem; background: white; transition: border-color .2s, box-shadow .2s; }
+.home-shortcuts > a:hover { border-color: var(--brand-turquoise); box-shadow: var(--site-shadow); }
+.shortcut-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border-radius: .875rem; background: var(--brand-soft); color: var(--brand-action); font-size: 1.5rem; }
+.home-shortcuts strong, .home-shortcuts small { display: block; }
+.home-shortcuts strong { font-size: .875rem; }
+.home-shortcuts small { margin-top: .2rem; font-size: .75rem; color: #526775; }
+.home-shortcuts > a > span:last-child { margin-left: auto; color: var(--brand-action); }
+.home-service-cards p { margin-bottom: 1.25rem; }
+@media (min-width: 768px) {
+  .home-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .hero-layout { grid-template-columns: 1.1fr 1fr; }
+}
+@media (max-width: 639px) {
+  .hero-layout { gap: 2rem; }
+  .hero-actions { display: grid; grid-template-columns: 1fr; }
+  .hero-image { max-height: 20rem; aspect-ratio: 1.25; border-radius: 1.5rem 3.5rem 1.5rem 1.5rem; }
+  .hero-note { padding: .75rem; }
+}

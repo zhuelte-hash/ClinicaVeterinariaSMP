@@ -10,25 +10,37 @@ import { ClinicContactService } from '../../core/services/clinic-contact.service
   standalone: true,
   imports: [RouterLink, ProductCardComponent, InstallationsGalleryComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './home.component.css',
   template: `
-    <div class="relative isolate overflow-hidden bg-pet-900 text-white">
-      <img src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1600&q=80" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-45" />
-      <div class="absolute inset-0 -z-10 bg-gradient-to-br from-pet-900/95 via-pet-900/80 to-brand-700/80"></div>
-      <div class="relative mx-auto max-w-7xl px-4 py-14 text-center sm:px-6 sm:py-16 lg:py-20">
-        <p class="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#aee5e9] sm:text-sm">Atención veterinaria en Ayacucho</p>
-        <h1 class="mx-auto max-w-4xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">Clínica Veterinaria San Martín de Porres</h1>
-        <p class="mx-auto mt-4 max-w-2xl text-base leading-7 text-white/90 sm:text-lg">Cuidado, amor y salud para tus mejores amigos. Atención cercana y profesional para tu mascota.</p>
-        <p class="mt-3 text-sm text-white/80">Jr. Quinua N° 178 – Cercado, Ayacucho · {{ contact.displayPhone() }}</p>
-        <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-          <a routerLink="/reservar-cita" class="site-button min-h-12 px-6">Reservar cita</a>
-          <a routerLink="/contacto" class="inline-flex min-h-12 items-center justify-center rounded-full border border-white/75 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-pet-900">Contáctanos</a>
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="hero-layout mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="hero-copy">
+          <p class="hero-eyebrow"><span aria-hidden="true"></span> Atención veterinaria en Ayacucho</p>
+          <h1 id="home-title">Su bienestar,<br />nuestra <span>prioridad.</span></h1>
+          <p class="hero-clinic">Clínica Veterinaria San Martín de Porres</p>
+          <p class="hero-description">Cuidado, amor y salud para tus mejores amigos. Acompañamos a tu mascota en cada etapa de su vida con atención cercana y profesional.</p>
+          <div class="hero-actions">
+            <a routerLink="/reservar-cita" class="site-button">Reservar una cita <span aria-hidden="true">↗</span></a>
+            <a routerLink="/servicios" class="site-button site-button-secondary">Conocer servicios</a>
+          </div>
+          <p class="hero-location"><span aria-hidden="true">📍</span> Jr. Quinua N° 178 · Cercado, Ayacucho</p>
+        </div>
+        <div class="hero-visual">
+          <img src="https://images.unsplash.com/photo-1518717758536-85ae29035b6d?auto=format&fit=crop&w=1000&q=85" alt="Perro disfrutando de un momento de descanso" width="1000" height="1000" fetchpriority="high" class="hero-image" />
+          <div class="hero-note"><span class="hero-note-icon" aria-hidden="true">♥</span><div><strong>Un cuidado que se siente</strong><span>Para ti, familia. Para nosotros, también.</span></div></div>
         </div>
       </div>
-    </div>
+    </section>
+
+    <nav class="home-shortcuts mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" aria-label="Accesos rápidos">
+      <a routerLink="/servicios"><span class="shortcut-icon" aria-hidden="true">✚</span><span><strong>Servicios veterinarios</strong><small>Conoce cómo podemos ayudarte</small></span><span aria-hidden="true">↗</span></a>
+      <a routerLink="/productos"><span class="shortcut-icon" aria-hidden="true">♧</span><span><strong>Tienda para mascotas</strong><small>Todo para su día a día</small></span><span aria-hidden="true">↗</span></a>
+      <a [href]="contact.telUrl()"><span class="shortcut-icon" aria-hidden="true">☎</span><span><strong>Hablemos de tu mascota</strong><small>{{ contact.displayPhone() }}</small></span><span aria-hidden="true">↗</span></a>
+    </nav>
 
     <section class="bg-brand-50 py-14 sm:py-20 lg:py-24" aria-labelledby="about-title">
       <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.02fr_.98fr] lg:gap-16 lg:px-8">
-        <div class="order-2 lg:order-1">
+        <div class="lg:order-1">
           <div class="mb-5 flex items-center gap-3">
             <span class="grid h-10 w-10 place-items-center rounded-full bg-brand-100 text-brand-600" aria-hidden="true">
               <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="8" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="14" cy="5" r="2"/><circle cx="18" cy="8" r="2"/><path d="M12 10c-3.5 0-6 2.5-6 5.4C6 18.3 8.6 20 12 20s6-1.7 6-4.6c0-2.9-2.5-5.4-6-5.4Z"/></svg>
@@ -45,7 +57,7 @@ import { ClinicContactService } from '../../core/services/clinic-contact.service
           </div>
         </div>
 
-        <div class="order-1 lg:order-2">
+        <div class="lg:order-2 px-3 sm:px-0">
           <div class="relative mx-auto max-w-xl">
              <div class="absolute -inset-2 translate-x-2 translate-y-2 rounded-[1.5rem] bg-brand-500 sm:-inset-3"></div>
              <div class="relative overflow-hidden rounded-[1.4rem] border-4 border-white bg-brand-500 shadow-xl shadow-brand-500/15">
@@ -66,7 +78,7 @@ import { ClinicContactService } from '../../core/services/clinic-contact.service
         <img src="https://images.unsplash.com/photo-1558788353-f76d92427f16?auto=format&fit=crop&w=400&q=80" class="h-48 w-full object-cover rounded-2xl shadow" alt="perro feliz" />
       </div>
 
-      <div class="grid md:grid-cols-3 gap-6 text-left">
+      <div class="home-service-cards grid md:grid-cols-3 gap-6 text-left">
         <div class="site-card flex flex-col p-5 sm:p-6">
           <img src="https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80" class="h-36 w-full object-cover rounded-xl mb-4" alt="consulta" />
           <h3 class="font-bold text-pet-900 mb-1">Consulta Médica - S/ 50</h3>

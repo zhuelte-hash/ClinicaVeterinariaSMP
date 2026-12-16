@@ -27,9 +27,9 @@ import { ClinicContactService } from '../../core/services/clinic-contact.service
       <div>
         <h2 class="text-3xl font-extrabold text-pet-900 mb-4">Contáctanos</h2>
         <div class="space-y-3 text-gray-700 mb-6">
-          <p class="flex gap-2 items-center"><span class="w-9 h-9 bg-brand-50 rounded-full flex items-center justify-center">📱</span><span><b>Teléfono:</b> {{ contact.displayPhone() }}</span></p>
-          <p class="flex gap-2 items-center"><span class="w-9 h-9 bg-brand-50 rounded-full flex items-center justify-center">✉️</span><span><b>Correo:</b> vamospetshop@gmail.com</span></p>
-          <p class="flex gap-2 items-center"><span class="w-9 h-9 bg-brand-50 rounded-full flex items-center justify-center">📍</span><span><b>Dirección:</b> Jr. Quinua N° 178 – Cercado, Ayacucho</span></p>
+          <p class="flex gap-2 items-center"><span class="w-9 h-9 shrink-0 bg-brand-50 rounded-full flex items-center justify-center">📱</span><span><b>Teléfono:</b> <a [href]="contact.telUrl()" class="inline-flex min-h-11 items-center text-brand-600 hover:underline">{{ contact.displayPhone() }}</a></span></p>
+          <p class="flex gap-2 items-center"><span class="w-9 h-9 shrink-0 bg-brand-50 rounded-full flex items-center justify-center">✉️</span><span class="min-w-0 break-words"><b>Correo:</b> <a href="mailto:vamospetshop@gmail.com" class="text-brand-600 hover:underline">vamospetshop@gmail.com</a></span></p>
+          <p class="flex gap-2 items-center"><span class="w-9 h-9 shrink-0 bg-brand-50 rounded-full flex items-center justify-center">📍</span><span><b>Dirección:</b> Jr. Quinua N° 178 – Cercado, Ayacucho</span></p>
           <section class="rounded-xl bg-slate-50 p-4" aria-label="Horario de atención">
             <h3 class="font-bold">Horario de atención · Perú</h3>
             @if (policy(); as data) {

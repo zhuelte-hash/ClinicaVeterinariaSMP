@@ -38,6 +38,11 @@
 }
 
 html { color-scheme: light; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+app-root { display: block; min-width: 0; }
+img, video, iframe { max-width: 100%; }
+/* Grid and flex children must be allowed to shrink on narrow screens. */
+:is(main, section, form, .grid) > * { min-width: 0; }
+section, article { scroll-margin-top: 8rem; }
 
 body {
   min-height: 100vh;
@@ -164,6 +169,12 @@ app-navbar :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]),
 
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']), select, textarea { font-size: 16px !important; }
+  .site-button { min-height: 48px; }
+  .site-search input { min-height: 48px; }
+  .purchase-checkout .quantity-button { width: 2.75rem; height: 2.75rem; }
+}
 :focus-visible { outline: 3px solid rgb(var(--brand-turquoise-rgb) / 55%); outline-offset: 3px; }
 ::selection { background: var(--brand-light); color: var(--brand-ink); }
 input[type='checkbox'], input[type='radio'] { accent-color: var(--brand-action); }

@@ -17,6 +17,16 @@ import { ClinicContactService } from '../../core/services/clinic-contact.service
   imports: [RouterLink, RouterLinkActive, CdkTrapFocus, PetCarrierIconComponent, ServiceMenuIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
+    :host { display: block; position: sticky; top: 0; z-index: 50; }
+    .brand-name { display: block; max-width: 12rem; font-size: clamp(.8rem, 2.5vw, 1.1875rem); }
+    #mobile-navigation { position: absolute; inset-inline: 0; top: 100%; background: white; box-shadow: 0 20px 30px rgb(36 59 73 / 12%); }
+    #mobile-navigation a, #mobile-navigation button { min-height: 44px; }
+    #mobile-navigation > div:first-child > :is(a, button) { display: flex; align-items: center; border: 1px solid var(--site-border); background: var(--brand-soft); text-transform: none; letter-spacing: 0; }
+    @media (max-width: 639px) {
+      .navbar-row { height: 68px; gap: .5rem; }
+      .brand-subtitle { font-size: .55rem; letter-spacing: .1em; }
+      #mobile-navigation { max-height: calc(100dvh - 100px); padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    }
     .nav-link {
       position: relative;
       padding: 0.55rem 0.58rem;
@@ -62,14 +72,14 @@ import { ClinicContactService } from '../../core/services/clinic-contact.service
     <!-- Header principal -->
      <header class="sticky top-0 z-50 border-b border-brand-100 bg-white shadow-sm shadow-pet-900/5">
        <div class="mx-auto max-w-[1450px] px-4 sm:px-6">
-        <div class="flex items-center justify-between h-[76px] gap-4">
+        <div class="navbar-row flex items-center justify-between h-[76px] gap-4">
 
           <!-- Logo -->
            <a routerLink="/inicio" class="flex min-w-0 shrink items-center gap-2 sm:gap-3" aria-label="Clínica Veterinaria San Martín de Porres, ir al inicio">
               <img src="/logo.png" alt="" class="h-11 w-11 shrink-0 rounded-full border border-brand-200 bg-white object-contain sm:h-12 sm:w-12" />
-            <span class="leading-tight hidden xs:block sm:block">
-              <span class="block text-[19px] font-extrabold text-pet-900 tracking-tight">San Martín de Porres</span>
-              <span class="block text-[10px] tracking-[0.22em] uppercase text-brand-600 font-semibold">Clínica Veterinaria</span>
+            <span class="min-w-0 leading-tight">
+              <span class="brand-name font-extrabold text-pet-900 tracking-tight">San Martín de Porres</span>
+              <span class="brand-subtitle block text-[10px] tracking-[0.22em] uppercase text-brand-600 font-semibold">Clínica Veterinaria</span>
             </span>
           </a>
 
@@ -211,7 +221,7 @@ import { ClinicContactService } from '../../core/services/clinic-contact.service
             } @else {
               <button type="button" (click)="openLogin()" class="hidden items-center gap-2 rounded-full border border-[#0B1B6D]/25 bg-white px-3 py-2 text-xs font-bold text-[#0B1B6D] transition hover:border-[#0799AE] hover:bg-[#0799AE]/10 md:inline-flex" aria-label="Iniciar sesión"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 21a7 7 0 0 1 14 0"/></svg>Iniciar sesión</button>
             }
-            <button type="button" (click)="mobileMenuOpen.update(open => !open)" class="grid h-10 w-10 place-items-center rounded-full text-[#0B1B6D] hover:bg-sky-50 2xl:hidden" aria-label="Abrir menú de navegación" [attr.aria-expanded]="mobileMenuOpen()" aria-controls="mobile-navigation">
+            <button #menuToggle type="button" (click)="toggleMobileMenu()" class="grid h-11 w-11 place-items-center rounded-full text-[#0B1B6D] hover:bg-sky-50 2xl:hidden" [attr.aria-label]="mobileMenuOpen() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'" [attr.aria-expanded]="mobileMenuOpen()" aria-controls="mobile-navigation">
               @if (mobileMenuOpen()) { <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg> }
               @else { <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg> }
             </button>
@@ -280,6 +290,7 @@ export class NavbarComponent implements OnDestroy {
   private readonly visualSession = inject(VisualSessionService);
   private readonly router = inject(Router);
   private readonly cartToggle = viewChild<ElementRef<HTMLButtonElement>>('cartToggle');
+  private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
   private previousBodyOverflow = '';
   readonly accountRoute = computed(() => {
     if (this.auth.isAdmin()) return '/admin/dashboard';
@@ -325,7 +336,23 @@ export class NavbarComponent implements OnDestroy {
   }
 
   @HostListener('document:keydown.escape')
-  onEscape(): void { this.closeCart(); }
+  onEscape(): void {
+    this.closeCart();
+    if (this.mobileMenuOpen()) {
+      this.closeMobileMenu();
+      this.menuToggle()?.nativeElement.focus();
+    }
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    if (window.innerWidth >= 1536) this.closeMobileMenu();
+  }
+
+  toggleMobileMenu(): void {
+    if (this.mobileMenuOpen()) this.closeMobileMenu();
+    else this.mobileMenuOpen.set(true);
+  }
 
   ngOnDestroy(): void {
     if (this.cartOpen()) document.body.style.overflow = this.previousBodyOverflow;
