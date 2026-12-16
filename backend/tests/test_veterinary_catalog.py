@@ -74,7 +74,12 @@ def test_null_price_is_returned_without_becoming_zero_and_filters_exclude_unknow
     _, products = seeded(db)
     unknown = products['MED-003']
     row = http.get(f'/catalogo/productos/{unknown.id}').json()
-    assert row['precio_venta'] is None and row['proveedor_id'] is None
+    assert row['precio_venta'] is None
+    public_list = http.get('/catalogo/productos').json()
+    listed = next(product for product in public_list if product['id'] == unknown.id)
+    for product in (row, listed):
+        assert not {'proveedor_id', 'costo_unitario', 'stock_minimo', 'sucursal_id'} & product.keys()
+        assert product['catalogo_origen'].keys() <= {'especie', 'tipo_precio_venta', 'fecha_consulta'}
     assert row['marca'] == 'Cardial' and row['presentacion'] == '5 mg; cantidad no publicada'
     assert row['imagen_url'] == PLACEHOLDER
     assert unknown.id not in {p['id'] for p in http.get('/catalogo/productos', params={'precio_min': 0}).json()}

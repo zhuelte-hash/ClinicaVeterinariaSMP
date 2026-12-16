@@ -78,7 +78,7 @@ def get_current_active_user(request: Request, user: Usuario = Depends(get_curren
     if location is None or not location.activa:
         raise HTTPException(422, "La sucursal no está disponible")
     db.info["sucursal_id"] = branch
-    path = request.url.path
+    path = request.scope["path"]
     root_path = request.scope.get("root_path", "")
     if root_path and path.startswith(root_path + "/"):
         path = path[len(root_path):]

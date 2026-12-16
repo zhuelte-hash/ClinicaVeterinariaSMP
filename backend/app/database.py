@@ -21,6 +21,7 @@ NAMING_CONVENTION = {
 engine = create_engine(
     settings.database_url,
     echo=settings.debug,
+    hide_parameters=True,
     pool_pre_ping=True,
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
