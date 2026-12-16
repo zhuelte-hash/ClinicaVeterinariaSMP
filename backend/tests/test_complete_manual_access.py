@@ -22,7 +22,9 @@ from scripts import configure_email
 
 
 @pytest.mark.parametrize("path", ["/", "/inicio", "/mis-mascotas", "/encuesta/prueba", "/admin/comunicaciones", "/caja/comunicaciones", "/veterinario/comunicaciones"])
-def test_frontend_documents_boot_same_origin_api_without_exposing_private_data(operations, path):
+def test_frontend_documents_boot_same_origin_api_without_exposing_private_data(operations, path, monkeypatch, tmp_path):
+    (tmp_path / 'index.html').write_text('<html><head></head><body><app-root></app-root></body></html>', encoding='utf-8')
+    monkeypatch.setattr('app.services.frontend_service.DIST', tmp_path)
     http, *_ = operations
     result = http.get(path, headers={"Accept": "text/html"})
     assert result.status_code == 200
